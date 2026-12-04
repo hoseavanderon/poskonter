@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'kasir' => \App\Http\Middleware\KasirMiddleware::class,
         ]);
+
+        $middleware->web(append: [
+            \App\Http\Middleware\RefreshPersistentLogin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

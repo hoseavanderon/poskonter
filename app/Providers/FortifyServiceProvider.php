@@ -44,6 +44,8 @@ class FortifyServiceProvider extends ServiceProvider
          * (supaya bisa redirect ke /pos setelah login)
          */
         Fortify::authenticateUsing(function (Request $request) {
+            $request->merge(['remember' => true]);
+
             $user = \App\Models\User::where('email', $request->email)->first();
 
             if ($user && Hash::check($request->password, $user->password)) {

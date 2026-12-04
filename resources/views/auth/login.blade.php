@@ -119,11 +119,10 @@
                     </span>
                 </div>
 
+                <input type="hidden" name="remember" value="1">
+
                 <div class="form-options">
-                    <label class="checkbox-label">
-                        <input type="checkbox" name="remember" id="remember_me">
-                        <span>Ingat saya</span>
-                    </label>
+                    <span class="stay-signed-in">Tetap masuk di perangkat ini</span>
                     @if (Route::has('password.request'))
                         <a class="forgot-link" href="{{ route('password.request') }}">Lupa kata sandi?</a>
                     @endif
