@@ -32,32 +32,7 @@ class PosController extends Controller
             ->take(15) // <== 💥 ambil 15 produk pertama aja
             ->get();
 
-        $products = $productsRaw->map(function ($p) {
-            $rawPrice = $p->jual ?? $p->price ?? $p->harga_jual ?? $p->harga ?? null;
-            $price = 0;
-
-            if (!is_null($rawPrice)) {
-                $clean = preg_replace('/[^\d]/', '', (string) $rawPrice);
-                $price = $clean === '' ? 0 : (int) $clean;
-            }
-
-            return [
-                'id' => $p->id,
-                'name' => $p->name ?? '(Tanpa Nama)',
-                'code' => $p->barcode ?? '-',
-                'price' => $price,
-                'stock' => (int) ($p->attributeValues->sum('stok') ?? 0),
-                'category_id' => $p->category_id,
-                'category_name' => $p->category?->name ?? '(Tanpa Kategori)',
-                'category_code' => $p->category?->kode_category ?? '',
-                'attribute_values' => $p->attributeValues->map(fn($attr) => [
-                    'id' => $attr->id,
-                    'product_attribute_id' => $attr->product_attribute_id,
-                    'attribute_value' => $attr->attribute_value ?? '(Tidak ada)',
-                    'stok' => (int) $attr->stok,
-                ])->values(),
-            ];
-        })->values();
+        $products = $productsRaw->map(fn ($p) => $this->presentProduct($p))->values();
 
         $categories = Category::orderBy('name')
             ->get(['id', 'name'])
@@ -108,33 +83,7 @@ class PosController extends Controller
             ->take($limit)
             ->get();
 
-        // mapping data (sama seperti di index)
-        $products = $productsRaw->map(function ($p) {
-            $rawPrice = $p->jual ?? $p->price ?? $p->harga_jual ?? $p->harga ?? null;
-            $price = 0;
-
-            if (!is_null($rawPrice)) {
-                $clean = preg_replace('/[^\d]/', '', (string) $rawPrice);
-                $price = $clean === '' ? 0 : (int) $clean;
-            }
-
-            return [
-                'id' => $p->id,
-                'name' => $p->name ?? '(Tanpa Nama)',
-                'code' => $p->barcode ?? '-',
-                'price' => $price,
-                'stock' => (int) ($p->attributeValues->sum('stok') ?? 0),
-                'category_id' => $p->category_id,
-                'category_name' => $p->category?->name ?? '(Tanpa Kategori)',
-                'category_code' => $p->category?->kode_category ?? '',
-                'attribute_values' => $p->attributeValues->map(fn($attr) => [
-                    'id' => $attr->id,
-                    'product_attribute_id' => $attr->product_attribute_id,
-                    'attribute_value' => $attr->attribute_value ?? '(Tidak ada)',
-                    'stok' => (int) $attr->stok,
-                ])->values(),
-            ];
-        })->values();
+        $products = $productsRaw->map(fn ($p) => $this->presentProduct($p))->values();
 
         return response()->json([
             'success' => true,
@@ -166,32 +115,7 @@ class PosController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        $products = $productsRaw->map(function ($p) {
-            $rawPrice = $p->jual ?? $p->price ?? $p->harga_jual ?? $p->harga ?? null;
-            $price = 0;
-
-            if (!is_null($rawPrice)) {
-                $clean = preg_replace('/[^\d]/', '', (string) $rawPrice);
-                $price = $clean === '' ? 0 : (int) $clean;
-            }
-
-            return [
-                'id' => $p->id,
-                'name' => $p->name ?? '(Tanpa Nama)',
-                'code' => $p->barcode ?? '-',
-                'price' => $price,
-                'stock' => (int) ($p->attributeValues->sum('stok') ?? 0),
-                'category_id' => $p->category_id,
-                'category_name' => $p->category?->name ?? '(Tanpa Kategori)',
-                'category_code' => $p->category?->kode_category ?? '',
-                'attribute_values' => $p->attributeValues->map(fn($attr) => [
-                    'id' => $attr->id,
-                    'product_attribute_id' => $attr->product_attribute_id,
-                    'attribute_value' => $attr->attribute_value ?? '(Tidak ada)',
-                    'stok' => (int) $attr->stok,
-                ])->values(),
-            ];
-        })->values();
+        $products = $productsRaw->map(fn ($p) => $this->presentProduct($p))->values();
 
         return response()->json([
             'success' => true,
@@ -217,32 +141,7 @@ class PosController extends Controller
             return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan']);
         }
 
-        $rawPrice = $product->jual ?? $product->price ?? $product->harga_jual ?? $product->harga ?? null;
-        $price = 0;
-
-        if (!is_null($rawPrice)) {
-            $clean = preg_replace('/[^\d]/', '', (string) $rawPrice);
-            $price = $clean === '' ? 0 : (int) $clean;
-        }
-
-        $data = [
-            'id' => $product->id,
-            'name' => $product->name ?? '(Tanpa Nama)',
-            'code' => $product->barcode ?? '-',
-            'price' => $price,
-            'stock' => (int) ($product->attributeValues->sum('stok') ?? 0),
-            'category_id' => $product->category_id,
-            'category_name' => $product->category?->name ?? '(Tanpa Kategori)',
-            'category_code' => $product->category?->kode_category ?? '',
-            'attribute_values' => $product->attributeValues->map(fn($attr) => [
-                'id' => $attr->id,
-                'product_attribute_id' => $attr->product_attribute_id,
-                'attribute_value' => $attr->attribute_value ?? '(Tidak ada)',
-                'stok' => (int) $attr->stok,
-            ])->values(),
-        ];
-
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['success' => true, 'data' => $this->presentProduct($product)]);
     }
 
     public function checkout(Request $request)
@@ -942,5 +841,38 @@ class PosController extends Controller
                 'error' => $th->getMessage(),
             ], 500);
         }
+    }
+
+    private function moneyToInt($raw): int
+    {
+        if (is_null($raw)) {
+            return 0;
+        }
+
+        $clean = preg_replace('/[^\d]/', '', (string) $raw);
+
+        return $clean === '' ? 0 : (int) $clean;
+    }
+
+    private function presentProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name ?? '(Tanpa Nama)',
+            'code' => $product->barcode ?? '-',
+            'price' => $this->moneyToInt($product->jual ?? $product->price ?? $product->harga_jual ?? $product->harga ?? null),
+            'modal' => $this->moneyToInt($product->modal),
+            'minimal_stok' => (int) ($product->minimal_stok ?? 0),
+            'stock' => (int) ($product->attributeValues->sum('stok') ?? 0),
+            'category_id' => $product->category_id,
+            'category_name' => $product->category?->name ?? '(Tanpa Kategori)',
+            'category_code' => $product->category?->kode_category ?? '',
+            'attribute_values' => $product->attributeValues->map(fn ($attr) => [
+                'id' => $attr->id,
+                'product_attribute_id' => $attr->product_attribute_id,
+                'attribute_value' => $attr->attribute_value ?? '(Tidak ada)',
+                'stok' => (int) $attr->stok,
+            ])->values(),
+        ];
     }
 }

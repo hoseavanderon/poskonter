@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div x-data="ledgerApp()" x-init="init()"
-        class="ledger-page p-3 sm:p-4 md:p-6 w-full h-full overflow-x-hidden"
+    <div x-data="ledgerApp()" x-init="init()" class="ledger-page p-3 sm:p-4 md:p-6 w-full h-full overflow-x-hidden"
         :class="{ 'is-waiting': isWaiting, 'is-booting': isBooting }">
         <style>
             .ledger-page {
@@ -1033,6 +1032,7 @@
                     transform: translateY(10px);
                     filter: blur(8px);
                 }
+
                 to {
                     opacity: 1;
                     transform: translateY(0);
@@ -1045,6 +1045,7 @@
                     opacity: 0;
                     transform: translateX(16px);
                 }
+
                 to {
                     opacity: 1;
                     transform: translateX(0);
@@ -1120,6 +1121,7 @@
             }
 
             @media (prefers-reduced-motion: reduce) {
+
                 .ledger-page.is-waiting .ledger-enter-card,
                 .ledger-page.is-waiting .ledger-enter-block,
                 .ledger-page.is-waiting .ledger-chip,
@@ -1226,8 +1228,7 @@
 
                 <div class="flex flex-col gap-1 flex-1 overflow-y-auto no-scrollbar pr-1">
                     <template x-for="(w, wIdx) in wallets" :key="w.id">
-                        <button type="button" @click="selectWallet(w.id)" class="ledger-wallet"
-                            :style="'--i:' + wIdx"
+                        <button type="button" @click="selectWallet(w.id)" class="ledger-wallet" :style="'--i:' + wIdx"
                             :class="selectedWallet === w.id ? 'is-on' : ''">
 
                             <div class="ledger-wallet-bar" aria-hidden="true"></div>
@@ -1274,27 +1275,17 @@
                     <h2 :class="{ 'is-away': showSearch }">Riwayat Transaksi</h2>
 
                     <div class="ledger-search-morph" :class="{ 'is-open': showSearch }">
-                        <button type="button"
-                            class="ledger-search-trigger"
-                            @click="!showSearch && toggleSearch()"
-                            :tabindex="showSearch ? -1 : 0"
-                            :aria-label="showSearch ? 'Pencarian' : 'Buka pencarian'">
+                        <button type="button" class="ledger-search-trigger" @click="!showSearch && toggleSearch()"
+                            :tabindex="showSearch ? -1 : 0" :aria-label="showSearch ? 'Pencarian' : 'Buka pencarian'">
                             <x-heroicon-o-magnifying-glass class="w-5 h-5" />
                         </button>
 
-                        <input type="search"
-                            x-ref="searchInput"
-                            x-model="filter"
-                            placeholder="Cari transaksi..."
-                            class="ledger-search-field"
-                            :tabindex="showSearch ? 0 : -1"
+                        <input type="search" x-ref="searchInput" x-model="filter" placeholder="Cari transaksi..."
+                            class="ledger-search-field" :tabindex="showSearch ? 0 : -1"
                             @keydown.escape.prevent="showSearch && toggleSearch()" />
 
-                        <button type="button"
-                            class="ledger-search-close"
-                            @click="toggleSearch()"
-                            :tabindex="showSearch ? 0 : -1"
-                            aria-label="Tutup pencarian">
+                        <button type="button" class="ledger-search-close" @click="toggleSearch()"
+                            :tabindex="showSearch ? 0 : -1" aria-label="Tutup pencarian">
                             <x-heroicon-o-x-mark class="w-4 h-4" />
                         </button>
                     </div>
@@ -1346,8 +1337,7 @@
                                     <div class="ledger-seg-pill" x-ref="monthPill" aria-hidden="true"></div>
                                     <template x-for="m in months" :key="m.index">
                                         <button type="button" @click="selectMonth(m.index)" class="ledger-chip"
-                                            :data-month="m.index"
-                                            :style="'--i:' + m.index"
+                                            :data-month="m.index" :style="'--i:' + m.index"
                                             :class="Number(selectedMonthIndex) === Number(m.index) ? 'is-on' : ''">
                                             <span x-text="m.name"></span>
                                         </button>
@@ -1362,8 +1352,7 @@
                                     <div class="ledger-seg-pill" x-ref="dayPill" aria-hidden="true"></div>
                                     <template x-for="day in days" :key="day">
                                         <button type="button" @click="selectDay(day)" :data-day="day"
-                                            class="ledger-day"
-                                            :style="'--i:' + (day - 1)"
+                                            class="ledger-day" :style="'--i:' + (day - 1)"
                                             :class="Number(selectedDate) === Number(day) ? 'is-on' : ''">
                                             <span x-text="day + '/' + (selectedMonthIndex + 1)"></span>
                                         </button>
@@ -1378,8 +1367,7 @@
                             <template x-if="filteredTransactions.length > 0">
                                 <template x-for="(t, tIdx) in filteredTransactions" :key="t.id">
                                     <div class="ledger-trx" :class="activeTransaction === t.id ? 'is-open' : ''"
-                                        :style="'--i:' + tIdx"
-                                        :data-transaction-id="t.id">
+                                        :style="'--i:' + tIdx" :data-transaction-id="t.id">
                                         <button type="button" @click="toggleTransaction(t.id)"
                                             class="w-full flex items-center justify-between text-left gap-3">
                                             <div class="min-w-0">
@@ -1412,8 +1400,7 @@
                                             x-transition:enter-end="opacity-100 translate-y-0"
                                             x-transition:leave="transition ease-in duration-220"
                                             x-transition:leave-start="opacity-100 translate-y-0"
-                                            x-transition:leave-end="opacity-0 -translate-y-1"
-                                            class="ledger-trx-detail">
+                                            x-transition:leave-end="opacity-0 -translate-y-1" class="ledger-trx-detail">
 
                                             <div class="ledger-trx-detail-row">
                                                 <span class="k">Created</span>

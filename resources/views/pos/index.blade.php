@@ -258,6 +258,100 @@
             color: var(--pos-text);
         }
 
+        .pos-product-hover {
+            position: fixed;
+            z-index: 80;
+            width: 268px;
+            max-width: calc(100vw - 24px);
+            pointer-events: none;
+            background: var(--surface);
+            color: var(--pos-text);
+            border: 1px solid var(--border-hairline);
+            border-radius: 16px;
+            box-shadow: var(--shadow-modal);
+            padding: 14px;
+        }
+
+        .pos-product-hover-kicker {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--pos-text-muted);
+        }
+
+        .pos-product-hover-name {
+            margin: 4px 0 0;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .pos-product-hover-meta {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--pos-text-secondary);
+        }
+
+        .pos-product-hover-modal {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+        }
+
+        .pos-product-hover-modal span {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .pos-product-hover-modal strong {
+            display: block;
+            margin-top: 2px;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: var(--pos-text);
+        }
+
+        .pos-product-hover-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .pos-product-hover-row span {
+            color: var(--pos-text-secondary);
+        }
+
+        .pos-product-hover-row strong {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .pos-product-hover-variants {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--divider);
+        }
+
+        .pos-product-hover-variants p {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0 0;
+            font-size: 12px;
+            color: var(--pos-text-secondary);
+        }
+
         .pos-input {
             background-color: var(--surface) !important;
             border: 1px solid var(--border) !important;
@@ -3708,13 +3802,16 @@
                             </div>
                         </div>
 
-                        <div id="productScrollArea" class="relative flex-1 min-h-0 overflow-y-auto pr-1">
+                        <div id="productScrollArea" class="relative flex-1 min-h-0 overflow-y-auto pr-1"
+                            @scroll.passive="hoverProduct = null">
                             <div class="grid grid-cols-2 xl:grid-cols-3 gap-2.5"
                                 x-show="!transitioning && !isCategoryLoading">
 
                                 <template x-for="product in filteredProducts" :key="product.id">
                                     <div @click.stop="openProductOptions(product)"
-                                        :class="{ 'opacity-40 pointer-events-none': product.stock <= 0 }"
+                                        @mouseenter="showProductHover($event, product)"
+                                        @mouseleave="hideProductHover()"
+                                        :class="{ 'opacity-40': product.stock <= 0 }"
                                         class="pos-product-card">
 
                                         <div class="pos-product-top">
@@ -3772,6 +3869,48 @@
                             </template>
                         </div>
                     </div>
+
+                    <template x-teleport="body">
+                        <div x-show="hoverProduct" x-cloak x-transition.opacity.duration.120ms
+                            class="pos-product-hover" :style="hoverStyle">
+                            <p class="pos-product-hover-kicker">Detail barang</p>
+                            <p class="pos-product-hover-name" x-text="hoverProduct?.name"></p>
+                            <p class="pos-product-hover-meta"
+                                x-text="(hoverProduct?.category_name || '') + (hoverProduct?.code ? ' · ' + hoverProduct.code : '')"></p>
+
+                            <div class="pos-product-hover-modal">
+                                <span>Modal</span>
+                                <strong x-text="formatRupiah(hoverProduct?.modal)"></strong>
+                            </div>
+
+                            <div class="pos-product-hover-row">
+                                <span>Harga jual</span>
+                                <strong x-text="formatRupiah(hoverProduct?.price)"></strong>
+                            </div>
+                            <div class="pos-product-hover-row">
+                                <span>Untung / pcs</span>
+                                <strong x-text="formatRupiah(productMargin(hoverProduct))"></strong>
+                            </div>
+                            <div class="pos-product-hover-row">
+                                <span>Stok</span>
+                                <strong x-text="(hoverProduct ? displayStock(hoverProduct) : 0) + ' pcs'"></strong>
+                            </div>
+                            <div class="pos-product-hover-row" x-show="Number(hoverProduct?.minimal_stok || 0) > 0">
+                                <span>Stok minimum</span>
+                                <strong x-text="(hoverProduct?.minimal_stok || 0) + ' pcs'"></strong>
+                            </div>
+
+                            <div class="pos-product-hover-variants"
+                                x-show="(hoverProduct?.attribute_values?.length || 0) > 1">
+                                <template x-for="opt in hoverProduct?.attribute_values || []" :key="opt.id">
+                                    <p>
+                                        <span x-text="opt.attribute_value"></span>
+                                        <span x-text="opt.stok + ' pcs'"></span>
+                                    </p>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
 
                     <div x-show="showToast" x-cloak x-transition:enter="transition ease-out duration-300"
                         x-transition:enter-start="opacity-0 -translate-y-2"
@@ -5473,6 +5612,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 _rawProducts: @json($products),
                 categories: @json($categories),
                 products: [],
+                hoverProduct: null,
+                hoverStyle: '',
+                _hoverTimer: null,
                 cart: [],
                 selectedCategoryPhysical: null,
                 showToast: false,
@@ -6019,6 +6161,47 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     const item = this.cart.find(i => i.id === product.id);
                     const qty = item ? item.qty : 0;
                     return product.stock - qty;
+                },
+
+                showProductHover(event, product) {
+                    clearTimeout(this._hoverTimer);
+                    this.hoverProduct = product;
+                    this.$nextTick(() => this.placeProductHover(event.currentTarget));
+                },
+
+                placeProductHover(card) {
+                    if (!card || !this.hoverProduct) return;
+                    const panel = document.querySelector('.pos-product-hover');
+                    const rect = card.getBoundingClientRect();
+                    const panelWidth = panel ? panel.offsetWidth : 268;
+                    const panelHeight = panel ? panel.offsetHeight : 240;
+                    const gap = 10;
+                    const margin = 12;
+                    let left = rect.right + gap;
+                    if (left + panelWidth > window.innerWidth - margin) {
+                        left = rect.left - panelWidth - gap;
+                    }
+                    if (left < margin) {
+                        left = Math.max(margin, Math.min(rect.left, window.innerWidth - panelWidth - margin));
+                    }
+                    let top = rect.top;
+                    if (top + panelHeight > window.innerHeight - margin) {
+                        top = window.innerHeight - panelHeight - margin;
+                    }
+                    if (top < margin) top = margin;
+                    this.hoverStyle = `top:${Math.round(top)}px;left:${Math.round(left)}px;`;
+                },
+
+                hideProductHover() {
+                    clearTimeout(this._hoverTimer);
+                    this._hoverTimer = setTimeout(() => {
+                        this.hoverProduct = null;
+                    }, 80);
+                },
+
+                productMargin(product) {
+                    if (!product) return 0;
+                    return Number(product.price || 0) - Number(product.modal || 0);
                 },
 
                 increaseQty(i) {
@@ -6600,6 +6783,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 openProductOptions(product) {
+                    this.hoverProduct = null;
                     const attrs = product.attribute_values || [];
 
                     // 🚀 Kalau tidak ada varian → langsung masuk keranjang
