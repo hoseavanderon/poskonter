@@ -3803,14 +3803,16 @@
                         </div>
 
                         <div id="productScrollArea" class="relative flex-1 min-h-0 overflow-y-auto pr-1"
-                            @scroll.passive="hoverProduct = null">
+                            @pointermove="trackProductHover($event)"
+                            @pointerleave="hideProductHover(true)"
+                            @scroll.passive="syncProductHover()">
                             <div class="grid grid-cols-2 xl:grid-cols-3 gap-2.5"
                                 x-show="!transitioning && !isCategoryLoading">
 
                                 <template x-for="product in filteredProducts" :key="product.id">
                                     <div @click.stop="openProductOptions(product)"
-                                        @mouseenter="showProductHover($event, product)"
-                                        @mouseleave="hideProductHover()"
+                                        @pointerenter="openProductHover($event.currentTarget, product)"
+                                        :data-product-id="product.id"
                                         :class="{ 'opacity-40': product.stock <= 0 }"
                                         class="pos-product-card">
 
@@ -3871,8 +3873,8 @@
                     </div>
 
                     <template x-teleport="body">
-                        <div x-show="hoverProduct" x-cloak x-transition.opacity.duration.120ms
-                            class="pos-product-hover" :style="hoverStyle">
+                        <div x-show="hoverProduct" x-cloak
+                            class="pos-product-hover" :style="{ top: hoverTop, left: hoverLeft }">
                             <p class="pos-product-hover-kicker">Detail barang</p>
                             <p class="pos-product-hover-name" x-text="hoverProduct?.name"></p>
                             <p class="pos-product-hover-meta"
@@ -5601,7 +5603,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 categories: @json($categories),
                 products: [],
                 hoverProduct: null,
-                hoverStyle: '',
+                hoverTop: '0px',
+                hoverLeft: '0px',
                 _hoverTimer: null,
                 cart: [],
                 selectedCategoryPhysical: null,
@@ -6151,18 +6154,52 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     return product.stock - qty;
                 },
 
-                showProductHover(event, product) {
+                trackProductHover(event) {
+                    if (event.pointerType === 'touch') return;
+                    this._hoverX = event.clientX;
+                    this._hoverY = event.clientY;
+                    const root = event.currentTarget;
+                    const raw = event.target && event.target.nodeType === 1 ?
+                        event.target :
+                        event.target?.parentElement;
+                    const card = raw && raw.closest ? raw.closest('.pos-product-card') : null;
+                    if (!card || !root.contains(card)) {
+                        this.scheduleHideProductHover();
+                        return;
+                    }
+                    const product = this.products.find(p => String(p.id) === String(card.dataset.productId));
+                    if (!product) return;
+                    if (this._hoverCard === card && this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
+                        clearTimeout(this._hoverTimer);
+                        return;
+                    }
+                    this.openProductHover(card, product);
+                },
+
+                openProductHover(card, product) {
                     clearTimeout(this._hoverTimer);
+                    this._hoverCard = card;
                     this.hoverProduct = product;
-                    this.$nextTick(() => this.placeProductHover(event.currentTarget));
+                    this.placeProductHover(card);
+                    this.$nextTick(() => {
+                        requestAnimationFrame(() => {
+                            if (this._hoverCard !== card || !this.hoverProduct) return;
+                            if (!card.isConnected) {
+                                this.hoverProduct = null;
+                                this._hoverCard = null;
+                                return;
+                            }
+                            this.placeProductHover(card);
+                        });
+                    });
                 },
 
                 placeProductHover(card) {
-                    if (!card || !this.hoverProduct) return;
+                    if (!card || !this.hoverProduct || !card.isConnected) return;
                     const panel = document.querySelector('.pos-product-hover');
                     const rect = card.getBoundingClientRect();
-                    const panelWidth = panel ? panel.offsetWidth : 268;
-                    const panelHeight = panel ? panel.offsetHeight : 240;
+                    const panelWidth = panel && panel.offsetWidth ? panel.offsetWidth : 268;
+                    const panelHeight = panel && panel.offsetHeight ? panel.offsetHeight : 240;
                     const gap = 10;
                     const margin = 12;
                     let left = rect.right + gap;
@@ -6177,14 +6214,49 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         top = window.innerHeight - panelHeight - margin;
                     }
                     if (top < margin) top = margin;
-                    this.hoverStyle = `top:${Math.round(top)}px;left:${Math.round(left)}px;`;
+                    this.hoverTop = Math.round(top) + 'px';
+                    this.hoverLeft = Math.round(left) + 'px';
                 },
 
-                hideProductHover() {
+                scheduleHideProductHover() {
                     clearTimeout(this._hoverTimer);
                     this._hoverTimer = setTimeout(() => {
+                        const card = this._hoverCard;
+                        if (card && card.isConnected && card.matches(':hover')) return;
                         this.hoverProduct = null;
-                    }, 80);
+                        this._hoverCard = null;
+                    }, 60);
+                },
+
+                hideProductHover(immediate = false) {
+                    if (!immediate) {
+                        this.scheduleHideProductHover();
+                        return;
+                    }
+                    clearTimeout(this._hoverTimer);
+                    this.hoverProduct = null;
+                    this._hoverCard = null;
+                },
+
+                syncProductHover() {
+                    if (this._hoverX == null || this._hoverY == null) return;
+                    const el = document.elementFromPoint(this._hoverX, this._hoverY);
+                    const card = el && el.closest ? el.closest('.pos-product-card') : null;
+                    const root = document.getElementById('productScrollArea');
+                    if (!card || !root || !root.contains(card)) {
+                        this.hoverProduct = null;
+                        this._hoverCard = null;
+                        return;
+                    }
+                    const product = this.products.find(p => String(p.id) === String(card.dataset.productId));
+                    if (!product) {
+                        this.hoverProduct = null;
+                        this._hoverCard = null;
+                        return;
+                    }
+                    this._hoverCard = card;
+                    this.hoverProduct = product;
+                    this.placeProductHover(card);
                 },
 
                 productMargin(product) {
