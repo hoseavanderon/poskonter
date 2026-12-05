@@ -5115,7 +5115,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                         </div>
                                     </div>
 
-                                    <template x-for="item in trx.details.slice(0, 3)" :key="item.id">
+                                    <template x-for="item in trx.details" :key="item.id">
                                         <div class="pos-hist-item flex justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
                                             <span class="pos-hist-item-name min-w-0">
                                                 <span
@@ -5126,13 +5126,6 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                                 × <span x-text="item.qty"></span> pcs
                                             </span>
                                             <span class="pos-hist-item-amt shrink-0" x-text="'Rp ' + item.subtotal.toLocaleString()"></span>
-                                        </div>
-                                    </template>
-
-                                    {{-- Jika lebih dari 3 produk, tampilkan indikator tambahan --}}
-                                    <template x-if="trx.details.length > 3">
-                                        <div class="text-xs text-gray-400 italic mt-1">
-                                            + <span x-text="trx.details.length - 3"></span> produk lainnya...
                                         </div>
                                     </template>
 
@@ -5484,7 +5477,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                             {{-- Daftar Detail Produk --}}
                                             <template x-if="trx.details && trx.details.length > 0">
                                                 <div class="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-0.5">
-                                                    <template x-for="item in trx.details.slice(0, 3)"
+                                                    <template x-for="item in trx.details"
                                                         :key="item.product">
                                                         <div class="flex justify-between">
                                                             <span>
@@ -5493,11 +5486,6 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                                             </span>
                                                             <span x-text="'Rp ' + item.subtotal.toLocaleString()"></span>
                                                         </div>
-                                                    </template>
-                                                    <template x-if="trx.details.length > 3">
-                                                        <p class="text-xs text-gray-400 italic">+ <span
-                                                                x-text="trx.details.length - 3"></span> produk lainnya...
-                                                        </p>
                                                     </template>
                                                 </div>
                                             </template>
