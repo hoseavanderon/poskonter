@@ -1254,19 +1254,20 @@
             cursor: wait;
         }
 
-        .pos-share-wa .pos-wa,
-        .pos-bottom-nav .pos-wa {
+        .pos-share-wa .pos-cekrek-ico,
+        .pos-bottom-nav .pos-cekrek-ico {
             display: block;
-            fill: currentColor;
             flex-shrink: 0;
+            color: currentColor;
+            stroke: currentColor;
         }
 
-        .pos-share-wa .pos-wa {
+        .pos-share-wa .pos-cekrek-ico {
             width: 20px;
             height: 20px;
         }
 
-        .pos-bottom-nav .pos-wa {
+        .pos-bottom-nav .pos-cekrek-ico {
             width: 22px;
             height: 22px;
         }
@@ -3611,6 +3612,12 @@
                     <path
                         d="M2.25 8.25h19.5v9a2.25 2.25 0 01-2.25 2.25H4.5a2.25 2.25 0 01-2.25-2.25v-9zM2.25 8.25V6.75A2.25 2.25 0 014.5 4.5h15a2.25 2.25 0 012.25 2.25v1.5M12 15.75a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" />
                 </symbol>
+                <symbol id="pos-i-camera" viewBox="0 0 24 24">
+                    <path
+                        d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 00-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                    <path d="M18.75 10.5h.008v.008h-.008z" />
+                </symbol>
             </svg>
 
             {{-- Tabs atas --}}
@@ -3650,12 +3657,11 @@
                 </div>
                 <div class="pos-tabs-actions">
                     <button type="button" class="pos-share-wa" @click="shareTodaySnapshots()"
-                        :disabled="sharingSnapshots" title="Bagikan riwayat penjualan ke WhatsApp">
-                        <svg class="pos-wa" viewBox="0 0 24 24" aria-hidden="true">
-                            <path
-                                d="M20.52 3.48A11.8 11.8 0 0 0 12.04 0C5.42 0 .04 5.38.04 12c0 2.11.55 4.17 1.6 5.99L0 24l6.17-1.62A11.94 11.94 0 0 0 12.04 24C18.66 24 24.04 18.62 24.04 12c0-3.2-1.25-6.21-3.52-8.52zM12.04 21.82c-1.86 0-3.68-.5-5.27-1.44l-.38-.22-3.66.96.98-3.57-.25-.37a9.78 9.78 0 0 1-1.5-5.18c0-5.4 4.4-9.8 9.82-9.8 2.62 0 5.08 1.02 6.93 2.88a9.74 9.74 0 0 1 2.87 6.93c0 5.41-4.4 9.81-9.54 9.81zm5.38-7.34c-.29-.15-1.74-.86-2.01-.96-.27-.1-.47-.15-.66.15-.2.29-.76.95-.93 1.15-.17.2-.34.22-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.76-1.44-1.7-1.61-1.99-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.2-.29.29-.48.1-.2.05-.37-.02-.52-.08-.15-.66-1.59-.91-2.18-.24-.58-.48-.5-.66-.51h-.56c-.2 0-.52.07-.79.37-.27.29-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.74-.71 1.99-1.4.24-.69.24-1.28.17-1.4-.07-.12-.27-.2-.56-.34z" />
+                        :disabled="sharingSnapshots" title="Cekrek riwayat penjualan">
+                        <svg class="pos-ico pos-cekrek-ico" aria-hidden="true">
+                            <use href="#pos-i-camera"></use>
                         </svg>
-                        Bagikan
+                        Cekrek
                     </button>
                     <button type="button" @click="handleCloseBook()"
                         class="pos-close-book bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 font-semibold text-[16px] px-4 py-2 rounded-xl transition inline-flex items-center gap-2">
@@ -5717,12 +5723,11 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     <span>Tutup</span>
                 </button>
                 <button type="button" class="is-share" @click="shareTodaySnapshots()"
-                    :disabled="sharingSnapshots" title="Bagikan riwayat penjualan ke WhatsApp">
-                    <svg class="pos-wa" viewBox="0 0 24 24" aria-hidden="true">
-                        <path
-                            d="M20.52 3.48A11.8 11.8 0 0 0 12.04 0C5.42 0 .04 5.38.04 12c0 2.11.55 4.17 1.6 5.99L0 24l6.17-1.62A11.94 11.94 0 0 0 12.04 24C18.66 24 24.04 18.62 24.04 12c0-3.2-1.25-6.21-3.52-8.52zM12.04 21.82c-1.86 0-3.68-.5-5.27-1.44l-.38-.22-3.66.96.98-3.57-.25-.37a9.78 9.78 0 0 1-1.5-5.18c0-5.4 4.4-9.8 9.82-9.8 2.62 0 5.08 1.02 6.93 2.88a9.74 9.74 0 0 1 2.87 6.93c0 5.41-4.4 9.81-9.54 9.81zm5.38-7.34c-.29-.15-1.74-.86-2.01-.96-.27-.1-.47-.15-.66.15-.2.29-.76.95-.93 1.15-.17.2-.34.22-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.76-1.44-1.7-1.61-1.99-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.2-.29.29-.48.1-.2.05-.37-.02-.52-.08-.15-.66-1.59-.91-2.18-.24-.58-.48-.5-.66-.51h-.56c-.2 0-.52.07-.79.37-.27.29-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.74-.71 1.99-1.4.24-.69.24-1.28.17-1.4-.07-.12-.27-.2-.56-.34z" />
+                    :disabled="sharingSnapshots" title="Cekrek riwayat penjualan">
+                    <svg class="pos-ico pos-cekrek-ico" aria-hidden="true">
+                        <use href="#pos-i-camera"></use>
                     </svg>
-                    <span>Bagikan</span>
+                    <span>Cekrek</span>
                 </button>
             </nav>
             </template>
