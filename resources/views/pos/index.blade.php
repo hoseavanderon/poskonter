@@ -675,7 +675,7 @@
 
             .pos-bottom-nav {
                 display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
                 position: fixed;
                 left: 0;
                 right: 0;
@@ -719,6 +719,14 @@
 
             .pos-bottom-nav button.is-book {
                 color: var(--accent);
+            }
+
+            .pos-bottom-nav button.is-share {
+                color: #25D366;
+            }
+
+            .pos-bottom-nav button:disabled {
+                opacity: 0.55;
             }
 
             body.is-pos main {
@@ -1208,6 +1216,95 @@
             stroke: #ffffff;
         }
 
+        .pos-tabs-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .pos-share-wa {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-shrink: 0;
+            min-height: 52px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 16px;
+            background: #25D366;
+            color: #ffffff;
+            -webkit-text-fill-color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .pos-share-wa:hover {
+            background: #1ebe5d;
+        }
+
+        .pos-share-wa:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .pos-share-wa .pos-wa,
+        .pos-bottom-nav .pos-wa {
+            display: block;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .pos-share-wa .pos-wa {
+            width: 20px;
+            height: 20px;
+        }
+
+        .pos-bottom-nav .pos-wa {
+            width: 22px;
+            height: 22px;
+        }
+
+        .pos-shutter-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 250;
+            background: #ffffff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 220ms ease;
+        }
+
+        .pos-shutter-flash.is-on {
+            opacity: 0.92;
+            transition: none;
+        }
+
+        .pos-share-overlay {
+            z-index: 180 !important;
+        }
+
+        .pos-share-shots {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: min(52vh, 520px);
+            overflow: auto;
+        }
+
+        .pos-share-shots img {
+            width: 100%;
+            display: block;
+            border-radius: 16px;
+            background: #F5F5F7;
+        }
+
         html.dark .pos-seg {
             background: #2C2C2E;
         }
@@ -1223,7 +1320,7 @@
 
             body.is-pos .pos-bottom-nav {
                 display: grid !important;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
                 position: fixed !important;
                 left: 0 !important;
                 right: 0 !important;
@@ -1268,6 +1365,10 @@
             body.is-pos .pos-bottom-nav button.is-on,
             body.is-pos .pos-bottom-nav button.is-book {
                 color: var(--accent, #007aff);
+            }
+
+            body.is-pos .pos-bottom-nav button.is-share {
+                color: #25D366;
             }
 
             body.is-pos main {
@@ -3547,13 +3648,23 @@
                         </div>
                     </div>
                 </div>
-                <button type="button" @click="handleCloseBook()"
-                    class="pos-close-book bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 font-semibold text-[16px] px-4 py-2 rounded-xl transition inline-flex items-center gap-2">
-                    <svg class="pos-ico pos-tab-ico">
-                        <use href="#pos-i-book"></use>
-                    </svg>
-                    Tutup Buku
-                </button>
+                <div class="pos-tabs-actions">
+                    <button type="button" class="pos-share-wa" @click="shareTodaySnapshots()"
+                        :disabled="sharingSnapshots" title="Bagikan riwayat penjualan ke WhatsApp">
+                        <svg class="pos-wa" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M20.52 3.48A11.8 11.8 0 0 0 12.04 0C5.42 0 .04 5.38.04 12c0 2.11.55 4.17 1.6 5.99L0 24l6.17-1.62A11.94 11.94 0 0 0 12.04 24C18.66 24 24.04 18.62 24.04 12c0-3.2-1.25-6.21-3.52-8.52zM12.04 21.82c-1.86 0-3.68-.5-5.27-1.44l-.38-.22-3.66.96.98-3.57-.25-.37a9.78 9.78 0 0 1-1.5-5.18c0-5.4 4.4-9.8 9.82-9.8 2.62 0 5.08 1.02 6.93 2.88a9.74 9.74 0 0 1 2.87 6.93c0 5.41-4.4 9.81-9.54 9.81zm5.38-7.34c-.29-.15-1.74-.86-2.01-.96-.27-.1-.47-.15-.66.15-.2.29-.76.95-.93 1.15-.17.2-.34.22-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.76-1.44-1.7-1.61-1.99-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.2-.29.29-.48.1-.2.05-.37-.02-.52-.08-.15-.66-1.59-.91-2.18-.24-.58-.48-.5-.66-.51h-.56c-.2 0-.52.07-.79.37-.27.29-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.74-.71 1.99-1.4.24-.69.24-1.28.17-1.4-.07-.12-.27-.2-.56-.34z" />
+                        </svg>
+                        Bagikan
+                    </button>
+                    <button type="button" @click="handleCloseBook()"
+                        class="pos-close-book bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 font-semibold text-[16px] px-4 py-2 rounded-xl transition inline-flex items-center gap-2">
+                        <svg class="pos-ico pos-tab-ico">
+                            <use href="#pos-i-book"></use>
+                        </svg>
+                        Tutup Buku
+                    </button>
+                </div>
             </div>
 
             <!-- MODAL CLOSE BOOK - CLEAN & NEAT VERSION -->
@@ -5536,6 +5647,47 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
             </template>
 
             <template x-teleport="body">
+            <div class="pos-shutter-flash" :class="shutterFlash ? 'is-on' : ''" aria-hidden="true"></div>
+            </template>
+
+            <template x-teleport="body">
+            <div x-show="sharePreview" x-cloak class="pos-modal-overlay pos-share-overlay"
+                @click.self="closeSharePreview()">
+                <div class="pos-modal-shell pos-modal-shell-surface w-[95%] max-w-md" @click.stop>
+                    <div class="pos-modal-head">
+                        <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100">Bagikan ke WhatsApp</h2>
+                        <button type="button" @click="closeSharePreview()" class="pos-modal-close">
+                            <svg class="pos-ico w-5 h-5">
+                                <use href="#pos-i-x"></use>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                        Pilih WhatsApp di menu bagikan. Kalau menu tidak muncul, simpan gambar lalu lampirkan manual.
+                    </p>
+                    <template x-if="sharePreview">
+                        <div class="pos-share-shots">
+                            <img :src="sharePreview.barangUrl" alt="Riwayat penjualan barang">
+                            <template x-if="sharePreview.digitalUrl">
+                                <img :src="sharePreview.digitalUrl" alt="Riwayat penjualan produk digital">
+                            </template>
+                        </div>
+                    </template>
+                    <div class="flex justify-end gap-3 mt-5">
+                        <button type="button" @click="downloadShareFiles()"
+                            class="px-4 py-2.5 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-semibold">
+                            Simpan
+                        </button>
+                        <button type="button" @click="sharePreviewNow()"
+                            class="px-4 py-2.5 rounded-lg bg-green-600 text-white font-semibold">
+                            Bagikan
+                        </button>
+                    </div>
+                </div>
+            </div>
+            </template>
+
+            <template x-teleport="body">
             <nav class="pos-bottom-nav" aria-label="Menu POS">
                 <button type="button" @click="activeTab = 'physical'"
                     :class="activeTab === 'physical' ? 'is-on' : ''">
@@ -5564,6 +5716,14 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     </svg>
                     <span>Tutup</span>
                 </button>
+                <button type="button" class="is-share" @click="shareTodaySnapshots()"
+                    :disabled="sharingSnapshots" title="Bagikan riwayat penjualan ke WhatsApp">
+                    <svg class="pos-wa" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                            d="M20.52 3.48A11.8 11.8 0 0 0 12.04 0C5.42 0 .04 5.38.04 12c0 2.11.55 4.17 1.6 5.99L0 24l6.17-1.62A11.94 11.94 0 0 0 12.04 24C18.66 24 24.04 18.62 24.04 12c0-3.2-1.25-6.21-3.52-8.52zM12.04 21.82c-1.86 0-3.68-.5-5.27-1.44l-.38-.22-3.66.96.98-3.57-.25-.37a9.78 9.78 0 0 1-1.5-5.18c0-5.4 4.4-9.8 9.82-9.8 2.62 0 5.08 1.02 6.93 2.88a9.74 9.74 0 0 1 2.87 6.93c0 5.41-4.4 9.81-9.54 9.81zm5.38-7.34c-.29-.15-1.74-.86-2.01-.96-.27-.1-.47-.15-.66.15-.2.29-.76.95-.93 1.15-.17.2-.34.22-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.76-1.44-1.7-1.61-1.99-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.2-.29.29-.48.1-.2.05-.37-.02-.52-.08-.15-.66-1.59-.91-2.18-.24-.58-.48-.5-.66-.51h-.56c-.2 0-.52.07-.79.37-.27.29-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.74-.71 1.99-1.4.24-.69.24-1.28.17-1.4-.07-.12-.27-.2-.56-.34z" />
+                    </svg>
+                    <span>Bagikan</span>
+                </button>
             </nav>
             </template>
         </div>
@@ -5571,6 +5731,389 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
+        const PosSnap = (() => {
+            const BG = '#F5F5F7';
+            const CARD = '#FFFFFF';
+            const INK = '#1D1D1F';
+            const MUTED = '#6E6E73';
+            const BLUE = '#007AFF';
+            const SCALE = 2;
+
+            function fontOf() {
+                const family = getComputedStyle(document.body).fontFamily;
+                return family && family.trim()
+                    ? family
+                    : '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
+            }
+
+            function money(n) {
+                return 'Rp ' + Number(n || 0).toLocaleString();
+            }
+
+            function countText(n) {
+                return Number(n || 0).toLocaleString();
+            }
+
+            function roundRect(ctx, x, y, w, h, r) {
+                const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.arcTo(x + w, y, x + w, y + h, radius);
+                ctx.arcTo(x + w, y + h, x, y + h, radius);
+                ctx.arcTo(x, y + h, x, y, radius);
+                ctx.arcTo(x, y, x + w, y, radius);
+                ctx.closePath();
+            }
+
+            function canvasOf(w, h) {
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.ceil(w * SCALE);
+                canvas.height = Math.ceil(h * SCALE);
+                const ctx = canvas.getContext('2d');
+                ctx.scale(SCALE, SCALE);
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.textBaseline = 'middle';
+                return { canvas, ctx };
+            }
+
+            function toBlob(canvas) {
+                return new Promise((resolve, reject) => {
+                    canvas.toBlob((blob) => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('Gagal membuat gambar'));
+                    }, 'image/png');
+                });
+            }
+
+            function fillFitted(ctx, text, x, y, maxWidth, baseSize, weight, family, color) {
+                let size = baseSize;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = color;
+                do {
+                    ctx.font = `${weight} ${size}px ${family}`;
+                    if (ctx.measureText(text).width <= maxWidth || size <= 18) break;
+                    size -= 1;
+                } while (size > 18);
+                ctx.fillText(text, x, y);
+            }
+
+            function strokeIcon(ctx, draw, x, y, size) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(size / 24, size / 24);
+                ctx.strokeStyle = INK;
+                ctx.lineWidth = 1.6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                draw();
+                ctx.restore();
+            }
+
+            function drawClock(ctx, x, y, size) {
+                strokeIcon(ctx, () => {
+                    ctx.beginPath();
+                    ctx.arc(12, 12, 9, 0, Math.PI * 2);
+                    ctx.moveTo(12, 7);
+                    ctx.lineTo(12, 12);
+                    ctx.lineTo(16.2, 12);
+                    ctx.stroke();
+                }, x, y, size);
+            }
+
+            function drawBolt(ctx, x, y, size) {
+                strokeIcon(ctx, () => {
+                    ctx.beginPath();
+                    ctx.moveTo(13.2, 2.6);
+                    ctx.lineTo(4.4, 13.6);
+                    ctx.lineTo(11.2, 13.6);
+                    ctx.lineTo(10.4, 21.4);
+                    ctx.lineTo(19.6, 10.2);
+                    ctx.lineTo(12.6, 10.2);
+                    ctx.closePath();
+                    ctx.stroke();
+                }, x, y, size);
+            }
+
+            function drawX(ctx, x, y, size) {
+                ctx.save();
+                ctx.strokeStyle = '#8E8E93';
+                ctx.lineWidth = 1.8;
+                ctx.lineCap = 'round';
+                const inset = size * 0.28;
+                ctx.beginPath();
+                ctx.moveTo(x + inset, y + inset);
+                ctx.lineTo(x + size - inset, y + size - inset);
+                ctx.moveTo(x + size - inset, y + inset);
+                ctx.lineTo(x + inset, y + size - inset);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawHeader(ctx, title, icon, width, pad, family) {
+                const y = pad;
+                if (icon === 'clock') drawClock(ctx, pad, y, 26);
+                else drawBolt(ctx, pad, y, 26);
+                ctx.fillStyle = INK;
+                ctx.textAlign = 'left';
+                ctx.font = `700 24px ${family}`;
+                ctx.fillText(title, pad + 38, y + 13);
+                drawX(ctx, width - pad - 22, y + 2, 22);
+            }
+
+            function wrapLines(ctx, text, maxWidth) {
+                const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+                if (!words.length) return [''];
+                const lines = [];
+                let line = '';
+                words.forEach((word) => {
+                    const test = line ? `${line} ${word}` : word;
+                    if (line && ctx.measureText(test).width > maxWidth) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = test;
+                    }
+                });
+                if (line) lines.push(line);
+                return lines;
+            }
+
+            function layoutPills(ctx, categories, maxWidth, family) {
+                const items = (categories || []).filter((cat) => cat && cat.name);
+                const gap = 10;
+                const rowH = 72;
+                if (!items.length) return { rows: [], gap, rowH };
+                const pills = items.map((cat) => {
+                    const name = String(cat.name).toUpperCase();
+                    const sub = `(${cat.pcs} pcs)`;
+                    ctx.font = `700 12px ${family}`;
+                    if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0.04em';
+                    const nameW = ctx.measureText(name).width;
+                    if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+                    ctx.font = `500 12px ${family}`;
+                    const subW = ctx.measureText(sub).width;
+                    const w = Math.min(maxWidth, Math.max(108, Math.ceil(Math.max(nameW, subW) + 36)));
+                    return { name, sub, w };
+                });
+                const rows = [];
+                let row = [];
+                let used = 0;
+                pills.forEach((pill) => {
+                    const next = used + (row.length ? gap : 0) + pill.w;
+                    if (row.length && next > maxWidth) {
+                        rows.push(row);
+                        row = [pill];
+                        used = pill.w;
+                    } else {
+                        row.push(pill);
+                        used = next;
+                    }
+                });
+                if (row.length) rows.push(row);
+                return { rows, gap, rowH };
+            }
+
+            async function renderBarang(summary) {
+                const family = fontOf();
+                const W = 980;
+                const pad = 28;
+                const inner = W - pad * 2;
+                const measure = document.createElement('canvas').getContext('2d');
+                const pills = layoutPills(measure, summary?.categories || [], inner, family);
+                const headerBlock = 64;
+                const statH = 168;
+                let H = pad + headerBlock + statH;
+                if (pills.rows.length) {
+                    H += 22 + 28;
+                    H += pills.rows.length * pills.rowH + Math.max(0, pills.rows.length - 1) * pills.gap;
+                }
+                H += pad;
+
+                const { canvas, ctx } = canvasOf(W, H);
+                ctx.fillStyle = BG;
+                ctx.fillRect(0, 0, W, H);
+                drawHeader(ctx, 'Riwayat Transaksi Hari Ini', 'clock', W, pad, family);
+
+                const statY = pad + headerBlock;
+                const gap = 14;
+                const statW = (inner - gap * 2) / 3;
+                const stats = [
+                    { label: 'Total Penjualan', value: money(summary?.total_penjualan), color: BLUE },
+                    { label: 'Jumlah Transaksi', value: countText(summary?.jumlah_transaksi), color: INK },
+                    { label: 'Produk Terjual', value: countText(summary?.total_produk_terjual), color: INK },
+                ];
+                stats.forEach((stat, index) => {
+                    const x = pad + index * (statW + gap);
+                    roundRect(ctx, x, statY, statW, statH, 24);
+                    ctx.fillStyle = CARD;
+                    ctx.fill();
+                    ctx.fillStyle = MUTED;
+                    ctx.font = `500 15px ${family}`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(stat.label, x + statW / 2, statY + statH / 2 - 22);
+                    fillFitted(ctx, stat.value, x + statW / 2, statY + statH / 2 + 24, statW - 28, 34, 700, family, stat.color);
+                });
+
+                if (pills.rows.length) {
+                    let y = statY + statH + 22;
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = INK;
+                    ctx.font = `600 16px ${family}`;
+                    ctx.fillText('Kategori Terjual:', pad, y + 10);
+                    y += 28;
+                    pills.rows.forEach((row) => {
+                        let x = pad;
+                        row.forEach((pill) => {
+                            roundRect(ctx, x, y, pill.w, pills.rowH, 18);
+                            ctx.fillStyle = CARD;
+                            ctx.fill();
+                            ctx.textAlign = 'center';
+                            ctx.fillStyle = INK;
+                            ctx.font = `700 12px ${family}`;
+                            if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0.04em';
+                            let name = pill.name;
+                            while (name.length > 1 && ctx.measureText(name + (name === pill.name ? '' : '…')).width > pill.w - 24) {
+                                name = name.slice(0, -1);
+                            }
+                            if (name !== pill.name) name = name.replace(/…$/, '') + '…';
+                            ctx.fillText(name, x + pill.w / 2, y + 28);
+                            if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+                            ctx.fillStyle = MUTED;
+                            ctx.font = `500 12px ${family}`;
+                            ctx.fillText(pill.sub, x + pill.w / 2, y + 48);
+                            x += pill.w + pills.gap;
+                        });
+                        y += pills.rowH + pills.gap;
+                    });
+                }
+
+                return toBlob(canvas);
+            }
+
+            function loadImg(src) {
+                return new Promise((resolve) => {
+                    if (!src) return resolve(null);
+                    const img = new Image();
+                    try {
+                        const url = new URL(src, location.href);
+                        if (url.origin !== location.origin) img.crossOrigin = 'anonymous';
+                    } catch (e) {}
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+            }
+
+            function coverCircle(ctx, img, cx, cy, radius) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.clip();
+                if (img) {
+                    const side = Math.min(img.width, img.height);
+                    const sx = (img.width - side) / 2;
+                    const sy = (img.height - side) / 2;
+                    ctx.drawImage(img, sx, sy, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+                } else {
+                    ctx.fillStyle = '#E5E5EA';
+                    ctx.fill();
+                }
+                ctx.restore();
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            async function renderDigital(apps) {
+                const family = fontOf();
+                const W = 980;
+                const pad = 28;
+                const inner = W - pad * 2;
+                const cols = 3;
+                const gap = 16;
+                const cardW = (inner - gap * (cols - 1)) / cols;
+                const cardH = 214;
+                const rows = Math.max(1, Math.ceil(apps.length / cols));
+                const headerBlock = 64;
+                const subBlock = 36;
+                const H = pad + headerBlock + subBlock + rows * cardH + Math.max(0, rows - 1) * gap + pad;
+                const images = await Promise.all(apps.map((app) => loadImg(app.logoUrl)));
+                const { canvas, ctx } = canvasOf(W, H);
+                ctx.fillStyle = BG;
+                ctx.fillRect(0, 0, W, H);
+                drawHeader(ctx, 'Riwayat Transaksi Produk Digital', 'bolt', W, pad, family);
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = INK;
+                ctx.font = `600 18px ${family}`;
+                ctx.fillText('Pilih Aplikasi', pad, pad + headerBlock + 10);
+
+                const gridY = pad + headerBlock + subBlock;
+                apps.forEach((app, index) => {
+                    const col = index % cols;
+                    const row = Math.floor(index / cols);
+                    const x = pad + col * (cardW + gap);
+                    const y = gridY + row * (cardH + gap);
+                    roundRect(ctx, x, y, cardW, cardH, 22);
+                    ctx.fillStyle = CARD;
+                    ctx.fill();
+
+                    const cx = x + cardW / 2;
+                    ctx.font = `700 15px ${family}`;
+                    const nameLines = wrapLines(ctx, app.name || '-', cardW - 28).slice(0, 2);
+                    const blockH = 68 + 14 + nameLines.length * 18 + 22;
+                    const top = y + Math.max(18, (cardH - blockH) / 2);
+                    const logoY = top + 34;
+                    coverCircle(ctx, images[index], cx, logoY, 34);
+                    if (!images[index]) {
+                        ctx.fillStyle = INK;
+                        ctx.textAlign = 'center';
+                        ctx.font = `700 22px ${family}`;
+                        const initial = String(app.name || '?').trim().charAt(0).toUpperCase() || '?';
+                        ctx.fillText(initial, cx, logoY + 1);
+                    }
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = INK;
+                    ctx.font = `700 15px ${family}`;
+                    const nameY = top + 68 + 14 + 8;
+                    nameLines.forEach((line, lineIndex) => {
+                        ctx.fillText(line, cx, nameY + lineIndex * 18);
+                    });
+
+                    const amount = money(app.total);
+                    const left = '( ';
+                    const right = ' • ' + countText(app.count) + ' trx )';
+                    let subSize = 13;
+                    ctx.font = `500 ${subSize}px ${family}`;
+                    const widthOf = () => ctx.measureText(left).width + ctx.measureText(amount).width + ctx.measureText(right).width;
+                    while (widthOf() > cardW - 20 && subSize > 10) {
+                        subSize -= 1;
+                        ctx.font = `500 ${subSize}px ${family}`;
+                    }
+                    let textX = cx - widthOf() / 2;
+                    const subY = nameY + (nameLines.length - 1) * 18 + 22;
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = MUTED;
+                    ctx.fillText(left, textX, subY);
+                    textX += ctx.measureText(left).width;
+                    ctx.fillStyle = BLUE;
+                    ctx.fillText(amount, textX, subY);
+                    textX += ctx.measureText(amount).width;
+                    ctx.fillStyle = MUTED;
+                    ctx.fillText(right, textX, subY);
+                });
+
+                return toBlob(canvas);
+            }
+
+            return { renderBarang, renderDigital };
+        })();
+
         function posApp() {
             return {
                 // ======== STATE GLOBAL ========
@@ -5630,6 +6173,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 showDigitalReviewModal: false,
                 editingTotal: false,
                 showHistoryDigital: false,
+                sharingSnapshots: false,
+                shutterFlash: false,
+                sharePreview: null,
                 selectedAppFilter: '',
                 digitalTransactions: [],
                 loadingDigitalTransactions: false,
@@ -6684,6 +7230,182 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     } catch (err) {
                         console.error('Gagal memuat summary per app:', err);
                     }
+                },
+
+                playShutter() {
+                    const run = (ctx) => {
+                        const now = ctx.currentTime;
+                        const noise = (start, dur, freq, vol) => {
+                            const length = Math.max(1, Math.floor(ctx.sampleRate * dur));
+                            const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+                            const data = buffer.getChannelData(0);
+                            for (let i = 0; i < length; i++) {
+                                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 1.7);
+                            }
+                            const src = ctx.createBufferSource();
+                            src.buffer = buffer;
+                            const filter = ctx.createBiquadFilter();
+                            filter.type = 'bandpass';
+                            filter.frequency.value = freq;
+                            filter.Q.value = 0.7;
+                            const gain = ctx.createGain();
+                            gain.gain.setValueAtTime(vol, start);
+                            src.connect(filter);
+                            filter.connect(gain);
+                            gain.connect(ctx.destination);
+                            src.start(start);
+                        };
+                        const tick = (start, freq, dur, vol) => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, start);
+                            osc.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 0.22), start + dur);
+                            gain.gain.setValueAtTime(vol, start);
+                            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(start);
+                            osc.stop(start + dur + 0.02);
+                        };
+                        noise(now, 0.032, 3400, 0.55);
+                        tick(now, 2500, 0.028, 0.18);
+                        noise(now + 0.046, 0.08, 1500, 0.32);
+                        tick(now + 0.05, 680, 0.06, 0.09);
+                    };
+                    try {
+                        const Ctx = window.AudioContext || window.webkitAudioContext;
+                        if (!Ctx) return;
+                        if (!this._shutterCtx) this._shutterCtx = new Ctx();
+                        const ctx = this._shutterCtx;
+                        if (ctx.state === 'suspended') ctx.resume().then(() => run(ctx)).catch(() => {});
+                        else run(ctx);
+                    } catch (e) {}
+                },
+
+                appLogoUrl(app) {
+                    const logo = app?.logo || '';
+                    if (!logo) return null;
+                    if (logo.startsWith('http') || logo.startsWith('/')) return logo;
+                    return '/storage/' + String(logo).replace(/^\/+/, '');
+                },
+
+                async shareTodaySnapshots() {
+                    if (this.sharingSnapshots) return;
+                    this.sharingSnapshots = true;
+                    this.playShutter();
+                    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    if (!reduceMotion) {
+                        this.shutterFlash = true;
+                        setTimeout(() => { this.shutterFlash = false; }, 150);
+                    }
+                    let files = null;
+                    try {
+                        const [todayRes, digRes] = await Promise.all([
+                            fetch("{{ route('pos.today') }}", { headers: { Accept: 'application/json' } }),
+                            fetch('/digital-transactions', { headers: { Accept: 'application/json' } }),
+                        ]);
+                        if (!todayRes.ok) throw new Error('Gagal memuat riwayat barang');
+                        const today = await todayRes.json();
+                        const dig = digRes.ok ? await digRes.json() : { summary_per_app: {} };
+                        if (!Array.isArray(this.apps) || this.apps.length === 0) {
+                            await this.loadDigitalData();
+                        }
+                        const perApp = dig.summary_per_app || {};
+                        const soldApps = (this.apps || []).map((app) => {
+                            const row = perApp[app.id] || perApp[String(app.id)];
+                            if (!row || Number(row.count) <= 0) return null;
+                            return {
+                                name: app.name,
+                                total: Number(row.total) || 0,
+                                count: Number(row.count) || 0,
+                                logoUrl: this.appLogoUrl(app),
+                            };
+                        }).filter(Boolean);
+
+                        const barangBlob = await PosSnap.renderBarang(today.summary || {});
+                        files = [new File([barangBlob], 'Riwayat-Barang.png', { type: 'image/png' })];
+                        if (soldApps.length) {
+                            const digitalBlob = await PosSnap.renderDigital(soldApps);
+                            files.push(new File([digitalBlob], 'Riwayat-Digital.png', { type: 'image/png' }));
+                        }
+
+                        const payload = { files, title: 'Riwayat Penjualan Hari Ini' };
+                        if (navigator.canShare && navigator.canShare(payload)) {
+                            await navigator.share(payload);
+                        } else if (navigator.share) {
+                            await navigator.share(payload);
+                        } else {
+                            this.openShareFallback(files);
+                        }
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                        if (files) {
+                            this.openShareFallback(files);
+                            return;
+                        }
+                        console.error(err);
+                        this.toastMsg = 'Gagal membuat gambar riwayat.';
+                        this.showToast = true;
+                        setTimeout(() => { this.showToast = false; }, 2500);
+                    } finally {
+                        this.sharingSnapshots = false;
+                        this.shutterFlash = false;
+                    }
+                },
+
+                openShareFallback(files) {
+                    this.closeSharePreview();
+                    this.sharePreview = {
+                        barangUrl: URL.createObjectURL(files[0]),
+                        digitalUrl: files[1] ? URL.createObjectURL(files[1]) : null,
+                        files,
+                    };
+                },
+
+                closeSharePreview() {
+                    if (!this.sharePreview) return;
+                    URL.revokeObjectURL(this.sharePreview.barangUrl);
+                    if (this.sharePreview.digitalUrl) URL.revokeObjectURL(this.sharePreview.digitalUrl);
+                    this.sharePreview = null;
+                },
+
+                async sharePreviewNow() {
+                    const files = this.sharePreview?.files;
+                    if (!files) return;
+                    const payload = { files, title: 'Riwayat Penjualan Hari Ini' };
+                    try {
+                        if (navigator.canShare && navigator.canShare(payload)) {
+                            await navigator.share(payload);
+                            this.closeSharePreview();
+                            return;
+                        }
+                        if (navigator.share) {
+                            await navigator.share(payload);
+                            this.closeSharePreview();
+                            return;
+                        }
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') return;
+                    }
+                    this.downloadShareFiles();
+                },
+
+                downloadShareFiles() {
+                    const files = this.sharePreview?.files || [];
+                    files.forEach((file) => {
+                        const url = URL.createObjectURL(file);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = file.name;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 2000);
+                    });
+                    this.toastMsg = 'Gambar disimpan. Lampirkan di WhatsApp.';
+                    this.showToast = true;
+                    setTimeout(() => { this.showToast = false; }, 2500);
                 },
                 async confirmDelete(trx) {
                     this.transactionToDelete = trx;
