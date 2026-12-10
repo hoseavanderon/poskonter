@@ -125,6 +125,16 @@
             filter: none;
             background-clip: padding-box;
             transition: box-shadow 0.25s ease-out, background-color 0.15s ease;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .pos-product-card * {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
         }
 
         html.dark .pos-product-card {
@@ -270,6 +280,10 @@
             border-radius: 16px;
             box-shadow: var(--shadow-modal);
             padding: 14px;
+        }
+
+        .pos-product-hover.is-touch {
+            pointer-events: auto;
         }
 
         .pos-product-hover-kicker {
@@ -3489,7 +3503,8 @@
     </style>
 
     <main>
-        <div x-data="posApp()" x-init="init()" class="pos-root flex flex-col gap-3 min-w-0 w-full">
+        <div x-data="posApp()" x-init="init()" @pointerdown.window="dismissTouchProductHover($event)"
+            class="pos-root flex flex-col gap-3 min-w-0 w-full">
             <svg class="pos-sprite" aria-hidden="true">
                 <symbol id="pos-i-viewfinder" viewBox="0 0 24 24">
                     <path
@@ -3927,8 +3942,11 @@
                                 x-show="!transitioning && !isCategoryLoading">
 
                                 <template x-for="product in filteredProducts" :key="product.id">
-                                    <div @click.stop="openProductOptions(product)"
-                                        @pointerenter="openProductHover($event.currentTarget, product)"
+                                    <div @click.stop="onProductCardClick(product)"
+                                        @pointerenter="if ($event.pointerType !== 'touch') openProductHover($event.currentTarget, product)"
+                                        @pointerdown="beginProductPress($event, product)"
+                                        @contextmenu.prevent
+                                        @selectstart.prevent
                                         :data-product-id="product.id"
                                         :class="{ 'opacity-40': product.stock <= 0 }"
                                         class="pos-product-card">
@@ -3991,7 +4009,8 @@
 
                     <template x-teleport="body">
                         <div x-show="hoverProduct" x-cloak
-                            class="pos-product-hover" :style="{ top: hoverTop, left: hoverLeft }">
+                            class="pos-product-hover" :class="{ 'is-touch': hoverFromTouch }"
+                            :style="{ top: hoverTop, left: hoverLeft }">
                             <p class="pos-product-hover-kicker">Detail barang</p>
                             <p class="pos-product-hover-name" x-text="hoverProduct?.name"></p>
                             <p class="pos-product-hover-meta"
@@ -6151,6 +6170,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 categories: @json($categories),
                 products: [],
                 hoverProduct: null,
+                hoverFromTouch: false,
                 hoverTop: '0px',
                 hoverLeft: '0px',
                 _hoverTimer: null,
@@ -6213,6 +6233,16 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 // ======== INIT UTAMA ========
                 async init() {
                     this.bindPosSegPill();
+                    if (!this._productSelectGuard) {
+                        this._productSelectGuard = () => {
+                            const selection = window.getSelection && window.getSelection();
+                            if (!selection || selection.isCollapsed) return;
+                            const node = selection.anchorNode;
+                            const el = node && (node.nodeType === 1 ? node : node.parentElement);
+                            if (el && el.closest && el.closest('.pos-product-card')) selection.removeAllRanges();
+                        };
+                        document.addEventListener('selectionchange', this._productSelectGuard);
+                    }
 
                     // 🔁 Load keranjang
                     this.loadCart();
@@ -6706,7 +6736,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 trackProductHover(event) {
-                    if (event.pointerType === 'touch') return;
+                    if (event.pointerType === 'touch' || this.hoverFromTouch) return;
                     this._hoverX = event.clientX;
                     this._hoverY = event.clientY;
                     const root = event.currentTarget;
@@ -6727,9 +6757,108 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.openProductHover(card, product);
                 },
 
-                openProductHover(card, product) {
+                beginProductPress(event, product) {
+                    if (event.pointerType !== 'touch') return;
+                    this.endProductPress();
+                    this.clearProductSelection();
+                    this._press = {
+                        id: event.pointerId,
+                        x: event.clientX,
+                        y: event.clientY,
+                        product,
+                        card: event.currentTarget,
+                        long: false,
+                        moved: false,
+                    };
+                    this._pressMove = (e) => this.moveProductPress(e);
+                    this._pressEnd = (e) => this.endProductPress(e);
+                    window.addEventListener('pointermove', this._pressMove, { passive: true });
+                    window.addEventListener('pointerup', this._pressEnd);
+                    window.addEventListener('pointercancel', this._pressEnd);
+                    clearTimeout(this._pressTimer);
+                    this._pressTimer = setTimeout(() => {
+                        const press = this._press;
+                        if (!press || press.moved) return;
+                        press.long = true;
+                        this._swallowClickUntil = Date.now() + 700;
+                        this.clearProductSelection();
+                        this.openProductHover(press.card, press.product, true);
+                    }, 420);
+                },
+
+                moveProductPress(event) {
+                    const press = this._press;
+                    if (!press || event.pointerId !== press.id) return;
+                    const dx = event.clientX - press.x;
+                    const dy = event.clientY - press.y;
+                    if ((dx * dx) + (dy * dy) <= 64) return;
+                    press.moved = true;
+                    clearTimeout(this._pressTimer);
+                    if (!press.long) return;
+                    press.long = false;
+                    this._swallowClickUntil = 0;
+                    this.hoverProduct = null;
+                    this.hoverFromTouch = false;
+                    this._hoverCard = null;
+                },
+
+                endProductPress(event) {
+                    if (!this._press) {
+                        this.releaseProductPress();
+                        return;
+                    }
+                    if (event && event.pointerId != null && event.pointerId !== this._press.id) return;
+                    clearTimeout(this._pressTimer);
+                    if (this._press.long) {
+                        this._hoverTouchAt = Date.now();
+                        this._swallowClickUntil = Date.now() + 700;
+                        this.clearProductSelection();
+                    }
+                    this._press = null;
+                    this.releaseProductPress();
+                },
+
+                releaseProductPress() {
+                    if (this._pressMove) window.removeEventListener('pointermove', this._pressMove);
+                    if (this._pressEnd) {
+                        window.removeEventListener('pointerup', this._pressEnd);
+                        window.removeEventListener('pointercancel', this._pressEnd);
+                    }
+                    this._pressMove = null;
+                    this._pressEnd = null;
+                },
+
+                onProductCardClick(product) {
+                    if (this._swallowClickUntil && Date.now() < this._swallowClickUntil) {
+                        this._swallowClickUntil = 0;
+                        this.clearProductSelection();
+                        return;
+                    }
+                    this.openProductOptions(product);
+                },
+
+                dismissTouchProductHover(event) {
+                    if (!this.hoverFromTouch || !this.hoverProduct) return;
+                    const target = event.target;
+                    if (target && target.closest && (target.closest('.pos-product-card') || target.closest('.pos-product-hover'))) {
+                        return;
+                    }
+                    this.hoverProduct = null;
+                    this.hoverFromTouch = false;
+                    this._hoverCard = null;
+                },
+
+                clearProductSelection() {
+                    const selection = window.getSelection && window.getSelection();
+                    if (selection && selection.removeAllRanges) selection.removeAllRanges();
+                },
+
+                openProductHover(card, product, fromTouch = false) {
+                    if (!fromTouch && this.hoverFromTouch) return;
                     clearTimeout(this._hoverTimer);
                     this._hoverCard = card;
+                    this.hoverFromTouch = !!fromTouch;
+                    if (fromTouch) this._hoverTouchAt = Date.now();
                     this.hoverProduct = product;
                     this.placeProductHover(card);
                     this.$nextTick(() => {
@@ -6737,6 +6866,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             if (this._hoverCard !== card || !this.hoverProduct) return;
                             if (!card.isConnected) {
                                 this.hoverProduct = null;
+                                this.hoverFromTouch = false;
                                 this._hoverCard = null;
                                 return;
                             }
@@ -6753,6 +6883,19 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     const panelHeight = panel && panel.offsetHeight ? panel.offsetHeight : 240;
                     const gap = 10;
                     const margin = 12;
+                    if (this.hoverFromTouch) {
+                        const limitBottom = window.innerHeight - (window.innerWidth < 1024 ? 88 : margin);
+                        let touchLeft = rect.left + (rect.width - panelWidth) / 2;
+                        touchLeft = Math.max(margin, Math.min(touchLeft, window.innerWidth - panelWidth - margin));
+                        let touchTop = rect.top - panelHeight - gap;
+                        if (touchTop < margin) touchTop = rect.bottom + gap;
+                        if (touchTop + panelHeight > limitBottom) {
+                            touchTop = Math.max(margin, limitBottom - panelHeight);
+                        }
+                        this.hoverTop = Math.round(touchTop) + 'px';
+                        this.hoverLeft = Math.round(touchLeft) + 'px';
+                        return;
+                    }
                     let left = rect.right + gap;
                     if (left + panelWidth > window.innerWidth - margin) {
                         left = rect.left - panelWidth - gap;
@@ -6780,6 +6923,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 hideProductHover(immediate = false) {
+                    if (this.hoverFromTouch) return;
                     if (!immediate) {
                         this.scheduleHideProductHover();
                         return;
@@ -6790,6 +6934,16 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 syncProductHover() {
+                    if (this.hoverFromTouch) {
+                        if (Date.now() - (this._hoverTouchAt || 0) < 450) {
+                            if (this._hoverCard) this.placeProductHover(this._hoverCard);
+                            return;
+                        }
+                        this.hoverProduct = null;
+                        this.hoverFromTouch = false;
+                        this._hoverCard = null;
+                        return;
+                    }
                     if (this._hoverX == null || this._hoverY == null) return;
                     const el = document.elementFromPoint(this._hoverX, this._hoverY);
                     const card = el && el.closest ? el.closest('.pos-product-card') : null;
@@ -7571,6 +7725,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 openProductOptions(product) {
                     this.hoverProduct = null;
+                    this.hoverFromTouch = false;
+                    this._hoverCard = null;
                     const attrs = product.attribute_values || [];
 
                     // 🚀 Kalau tidak ada varian → langsung masuk keranjang
