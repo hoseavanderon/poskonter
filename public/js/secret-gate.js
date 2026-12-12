@@ -8,32 +8,54 @@
     var pinDots = document.getElementById('pinDots');
     var pinStatus = document.getElementById('pinStatus');
     var glow = document.getElementById('glow');
-    var clockTime = document.getElementById('clockTime');
-    var clockDate = document.getElementById('clockDate');
-    var helloText = document.getElementById('helloText');
-    var notesField = document.getElementById('notesField');
-    var notesMeta = document.getElementById('notesMeta');
-    var pulseOrb = document.getElementById('pulseOrb');
-    var pulseMeta = document.getElementById('pulseMeta');
-    var focusTime = document.getElementById('focusTime');
-    var invertBtn = document.getElementById('invertBtn');
+    var dayGrid = document.getElementById('dayGrid');
+    var monthLabel = document.getElementById('monthLabel');
+    var prevMonth = document.getElementById('prevMonth');
+    var nextMonth = document.getElementById('nextMonth');
+    var calendarView = document.getElementById('calendarView');
+    var reportView = document.getElementById('reportView');
+    var showCalendar = document.getElementById('showCalendar');
+    var showReport = document.getElementById('showReport');
     var lockBtn = document.getElementById('lockBtn');
     var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
+    var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var TARGET_DAYS = 183;
     var pin = '';
     var busy = false;
-    var pulseMode = 0;
-    var focusLeft = 60;
-    var focusTimer = null;
-    var notesKey = 'secret-gate-notes';
+    var marks = Object.assign({}, config.marks || {});
+    var today = new Date();
+    var viewYear = today.getFullYear();
+    var viewMonth = today.getMonth() + 1;
 
     function pad(value) {
         return String(value).padStart(2, '0');
     }
 
+    function dateKey(year, month, day) {
+        return year + '-' + pad(month) + '-' + pad(day);
+    }
+
+    function endYear(now) {
+        return Math.max(2027, now.getFullYear());
+    }
+
+    function inRange(year, month) {
+        var start = 2026 * 12 + 12;
+        var end = endYear(new Date()) * 12 + 12;
+        var value = year * 12 + month;
+        return value >= start && value <= end;
+    }
+
+    function clampView() {
+        if (!inRange(viewYear, viewMonth)) {
+            viewYear = 2026;
+            viewMonth = 12;
+        }
+    }
+
     function renderDots() {
-        var dots = pinDots.querySelectorAll('span');
-        dots.forEach(function (dot, index) {
+        pinDots.querySelectorAll('span').forEach(function (dot, index) {
             dot.classList.toggle('is-on', index < pin.length);
         });
     }
@@ -61,9 +83,9 @@
         lockScreen.hidden = true;
         body.classList.remove('is-locked');
         body.classList.add('is-open');
-        startClock();
-        restoreNotes();
-        greet();
+        clampView();
+        renderCalendar();
+        renderReport();
     }
 
     function playWelcome() {
@@ -100,8 +122,13 @@
 
         lockScreen.classList.add('is-ok');
         setStatus('PIN benar');
-        playWelcome();
-        post(config.unlockUrl, { pin: pin }).catch(function () {});
+        post(config.unlockUrl, { pin: pin })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) {
+                if (data && data.marks) marks = data.marks;
+            })
+            .catch(function () {})
+            .finally(playWelcome);
     }
 
     function addDigit(digit) {
@@ -126,61 +153,116 @@
         setStatus('Tekan tombol PIN di bawah');
     }
 
-    function greet() {
-        var hour = new Date().getHours();
-        var text = 'Selamat datang';
-        if (hour < 11) text = 'Selamat pagi';
-        else if (hour < 15) text = 'Selamat siang';
-        else if (hour < 18) text = 'Selamat sore';
-        else text = 'Selamat malam';
-        helloText.textContent = text;
-    }
+    function renderCalendar() {
+        monthLabel.textContent = MONTHS[viewMonth - 1] + ' ' + viewYear;
+        prevMonth.disabled = !inRange(viewMonth === 1 ? viewYear - 1 : viewYear, viewMonth === 1 ? 12 : viewMonth - 1);
+        nextMonth.disabled = !inRange(viewMonth === 12 ? viewYear + 1 : viewYear, viewMonth === 12 ? 1 : viewMonth + 1);
 
-    function tickClock() {
-        var now = new Date();
-        clockTime.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-        clockDate.textContent = now.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
-    }
+        var first = new Date(viewYear, viewMonth - 1, 1);
+        var lead = (first.getDay() + 6) % 7;
+        var count = new Date(viewYear, viewMonth, 0).getDate();
+        var todayKey = dateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+        var html = '';
 
-    function startClock() {
-        tickClock();
-        window.setInterval(tickClock, 1000);
-    }
-
-    function restoreNotes() {
-        try {
-            notesField.value = localStorage.getItem(notesKey) || '';
-        } catch (e) {}
-    }
-
-    function saveNotes() {
-        try {
-            localStorage.setItem(notesKey, notesField.value);
-            notesMeta.textContent = 'Tersimpan di perangkat ini';
-        } catch (e) {
-            notesMeta.textContent = 'Catatan hanya tersimpan di sesi ini';
+        for (var i = 0; i < lead; i++) {
+            html += '<div class="day is-empty"></div>';
         }
+
+        for (var day = 1; day <= count; day++) {
+            var key = dateKey(viewYear, viewMonth, day);
+            var status = marks[key] || '';
+            var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
+            var todayClass = key === todayKey ? ' is-today' : '';
+            var glyph = status === 'main' ? '✕' : status === 'off' ? '✓' : '';
+            html += '<div class="day' + state + todayClass + '" data-date="' + key + '">' +
+                '<span class="day-num">' + day + '</span>' +
+                '<span class="day-glyph">' + glyph + '</span>' +
+                '<div class="day-opts">' +
+                '<button type="button" class="opt" data-status="main" aria-label="Main tanggal ' + day + '" aria-pressed="' + (status === 'main') + '">✕</button>' +
+                '<button type="button" class="opt" data-status="off" aria-label="Tidak main tanggal ' + day + '" aria-pressed="' + (status === 'off') + '">✓</button>' +
+                '</div></div>';
+        }
+
+        dayGrid.innerHTML = html;
     }
 
-    function closePanels() {
-        document.querySelectorAll('.panel').forEach(function (panel) {
-            panel.hidden = true;
+    function streakCount() {
+        var cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var key = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
+        if (marks[key] === 'main') return 0;
+        if (marks[key] !== 'off') cursor.setDate(cursor.getDate() - 1);
+
+        var total = 0;
+        while (total < 4000) {
+            key = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
+            if (marks[key] !== 'off') break;
+            total += 1;
+            cursor.setDate(cursor.getDate() - 1);
+        }
+        return total;
+    }
+
+    function renderReport() {
+        var monthMain = 0;
+        var monthOff = 0;
+        var yearMain = 0;
+        var yearOff = 0;
+        var year = String(today.getFullYear());
+        var month = year + '-' + pad(today.getMonth() + 1);
+
+        Object.keys(marks).forEach(function (date) {
+            if (marks[date] !== 'main' && marks[date] !== 'off') return;
+            if (date.slice(0, 7) === month) {
+                if (marks[date] === 'main') monthMain += 1;
+                else monthOff += 1;
+            }
+            if (date.slice(0, 4) === year) {
+                if (marks[date] === 'main') yearMain += 1;
+                else yearOff += 1;
+            }
         });
+
+        document.getElementById('reportMonth').textContent = MONTHS[today.getMonth()] + ' ' + today.getFullYear();
+        document.getElementById('reportYear').textContent = String(today.getFullYear());
+        document.getElementById('monthMain').textContent = String(monthMain);
+        document.getElementById('monthOff').textContent = String(monthOff);
+        document.getElementById('yearMain').textContent = String(yearMain);
+        document.getElementById('yearOff').textContent = String(yearOff);
+
+        var streak = streakCount();
+        var left = Math.max(0, TARGET_DAYS - streak);
+        document.getElementById('streakCount').textContent = streak + ' hari beruntun';
+        document.getElementById('streakLeft').textContent = left === 0
+            ? 'Target 6 bulan tidak main sudah tercapai.'
+            : left + ' hari lagi menuju 6 bulan tidak main.';
     }
 
-    function openPanel(name) {
-        closePanels();
-        var panel = document.getElementById('panel' + name.charAt(0).toUpperCase() + name.slice(1));
-        if (panel) panel.hidden = false;
+    function setMark(date, status) {
+        var next = marks[date] === status ? 'clear' : status;
+        if (next === 'clear') delete marks[date];
+        else marks[date] = next;
+        renderCalendar();
+        renderReport();
+
+        post(config.saveUrl, { date: date, status: next })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) {
+                if (data && data.marks) {
+                    marks = data.marks;
+                    renderCalendar();
+                    renderReport();
+                }
+            })
+            .catch(function () {});
     }
 
-    function renderFocus() {
-        focusTime.textContent = pad(Math.floor(focusLeft / 60)) + ':' + pad(focusLeft % 60);
+    function showTab(report) {
+        calendarView.hidden = report;
+        reportView.hidden = !report;
+        showCalendar.classList.toggle('is-active', !report);
+        showReport.classList.toggle('is-active', report);
+        showCalendar.setAttribute('aria-selected', String(!report));
+        showReport.setAttribute('aria-selected', String(report));
     }
 
     pinPad.addEventListener('click', function (event) {
@@ -192,56 +274,40 @@
     });
 
     document.addEventListener('keydown', function (event) {
-        if (!lockScreen.hidden) {
-            if (/^[0-9]$/.test(event.key)) addDigit(event.key);
-            if (event.key === 'Backspace') backspace();
-            if (event.key === 'Escape') clearPin();
+        if (lockScreen.hidden) return;
+        if (/^[0-9]$/.test(event.key)) addDigit(event.key);
+        if (event.key === 'Backspace') backspace();
+        if (event.key === 'Escape') clearPin();
+    });
+
+    prevMonth.addEventListener('click', function () {
+        viewMonth -= 1;
+        if (viewMonth < 1) {
+            viewMonth = 12;
+            viewYear -= 1;
         }
+        renderCalendar();
     });
 
-    document.querySelectorAll('.tile').forEach(function (tile) {
-        tile.addEventListener('click', function () {
-            openPanel(tile.dataset.panel);
-        });
+    nextMonth.addEventListener('click', function () {
+        viewMonth += 1;
+        if (viewMonth > 12) {
+            viewMonth = 1;
+            viewYear += 1;
+        }
+        renderCalendar();
     });
 
-    document.querySelectorAll('[data-close]').forEach(function (button) {
-        button.addEventListener('click', closePanels);
+    dayGrid.addEventListener('click', function (event) {
+        var button = event.target.closest('.opt');
+        if (!button) return;
+        var day = button.closest('.day');
+        if (!day || !day.dataset.date) return;
+        setMark(day.dataset.date, button.dataset.status);
     });
 
-    notesField.addEventListener('input', saveNotes);
-
-    pulseOrb.addEventListener('click', function () {
-        pulseMode = (pulseMode + 1) % 3;
-        pulseOrb.classList.toggle('is-fast', pulseMode === 1);
-        pulseOrb.classList.toggle('is-slow', pulseMode === 2);
-        pulseMeta.textContent = pulseMode === 1 ? 'Irama cepat' : pulseMode === 2 ? 'Irama lambat' : 'Irama sedang';
-    });
-
-    document.getElementById('focusStart').addEventListener('click', function () {
-        if (focusTimer) return;
-        focusTimer = window.setInterval(function () {
-            focusLeft -= 1;
-            renderFocus();
-            if (focusLeft <= 0) {
-                window.clearInterval(focusTimer);
-                focusTimer = null;
-                focusLeft = 0;
-                renderFocus();
-            }
-        }, 1000);
-    });
-
-    document.getElementById('focusReset').addEventListener('click', function () {
-        window.clearInterval(focusTimer);
-        focusTimer = null;
-        focusLeft = 60;
-        renderFocus();
-    });
-
-    invertBtn.addEventListener('click', function () {
-        body.classList.toggle('is-invert');
-    });
+    showCalendar.addEventListener('click', function () { showTab(false); });
+    showReport.addEventListener('click', function () { showTab(true); });
 
     lockBtn.addEventListener('click', function () {
         post(config.lockUrl).finally(function () {
@@ -254,19 +320,10 @@
         glow.style.top = event.clientY + 'px';
     });
 
-    document.querySelectorAll('.tile, .clock-card').forEach(function (card) {
-        card.addEventListener('pointermove', function (event) {
-            var rect = card.getBoundingClientRect();
-            var x = (event.clientX - rect.left) / rect.width - 0.5;
-            var y = (event.clientY - rect.top) / rect.height - 0.5;
-            card.style.transform = 'rotateX(' + (-y * 6) + 'deg) rotateY(' + (x * 8) + 'deg)';
-        });
-        card.addEventListener('pointerleave', function () {
-            card.style.transform = '';
-        });
-    });
-
-    renderFocus();
+    if (!inRange(viewYear, viewMonth)) {
+        viewYear = 2026;
+        viewMonth = 12;
+    }
 
     if (config.unlocked) {
         showRoom();

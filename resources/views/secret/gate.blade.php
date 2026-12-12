@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=2">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <div class="stage" aria-hidden="true">
@@ -58,68 +58,52 @@
 
         <section class="room" id="roomScreen" @if(! $unlocked) hidden @endif>
             <header class="room-top">
-                <div>
-                    <p class="kicker">Ruang pribadi</p>
-                    <h1 id="helloText">Selamat datang</h1>
-                </div>
-                <div class="room-actions">
-                    <button type="button" class="chip" id="invertBtn">Balik warna</button>
-                    <button type="button" class="chip" id="lockBtn">Kunci</button>
-                </div>
+                <h1>TARGET 6 BULAN GA MAIN BIAR ......</h1>
+                <button type="button" class="chip" id="lockBtn">Kunci</button>
             </header>
 
-            <div class="clock-card" id="clockCard">
-                <p class="clock-label">Sekarang</p>
-                <p class="clock-time" id="clockTime">00:00:00</p>
-                <p class="clock-date" id="clockDate">—</p>
+            <div class="view-switch" role="tablist">
+                <button type="button" class="chip is-active" id="showCalendar" role="tab" aria-selected="true">Kalender</button>
+                <button type="button" class="chip" id="showReport" role="tab" aria-selected="false">Laporan</button>
             </div>
 
-            <div class="tiles">
-                <button type="button" class="tile" data-panel="notes">
-                    <span>01</span>
-                    <strong>Catatan</strong>
-                    <em>Tulis, simpan, buka lagi.</em>
-                </button>
-                <button type="button" class="tile" data-panel="pulse">
-                    <span>02</span>
-                    <strong>Denyut</strong>
-                    <em>Sentuh untuk mengubah irama.</em>
-                </button>
-                <button type="button" class="tile" data-panel="focus">
-                    <span>03</span>
-                    <strong>Fokus</strong>
-                    <em>Hitung mundur singkat.</em>
-                </button>
+            <div id="calendarView">
+                <p class="legend"><span class="swatch swatch-main">✕ Main</span><span class="swatch swatch-off">✓ Tidak main</span></p>
+
+                <div class="month-bar">
+                    <button type="button" class="chip" id="prevMonth" aria-label="Bulan sebelumnya">←</button>
+                    <h2 id="monthLabel">Desember 2026</h2>
+                    <button type="button" class="chip" id="nextMonth" aria-label="Bulan berikutnya">→</button>
+                </div>
+
+                <div class="weekdays" aria-hidden="true">
+                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                </div>
+                <div class="days" id="dayGrid"></div>
             </div>
 
-            <div class="panel" id="panelNotes" hidden>
-                <div class="panel-head">
-                    <h2>Catatan</h2>
-                    <button type="button" class="chip" data-close>Tutup</button>
-                </div>
-                <textarea id="notesField" maxlength="1200" placeholder="Tulis sesuatu di sini..."></textarea>
-                <p class="panel-foot" id="notesMeta">Tersimpan di perangkat ini</p>
-            </div>
-
-            <div class="panel" id="panelPulse" hidden>
-                <div class="panel-head">
-                    <h2>Denyut</h2>
-                    <button type="button" class="chip" data-close>Tutup</button>
-                </div>
-                <button type="button" class="pulse" id="pulseOrb" aria-label="Ubah irama denyut"></button>
-                <p class="panel-foot" id="pulseMeta">Ketuk lingkaran untuk mempercepat</p>
-            </div>
-
-            <div class="panel" id="panelFocus" hidden>
-                <div class="panel-head">
-                    <h2>Fokus</h2>
-                    <button type="button" class="chip" data-close>Tutup</button>
-                </div>
-                <p class="focus-time" id="focusTime">01:00</p>
-                <div class="focus-actions">
-                    <button type="button" class="chip" id="focusStart">Mulai</button>
-                    <button type="button" class="chip" id="focusReset">Ulang</button>
-                </div>
+            <div id="reportView" hidden>
+                <article class="report-card">
+                    <p class="kicker">Bulan ini</p>
+                    <h2 id="reportMonth">—</h2>
+                    <div class="report-stats">
+                        <div class="stat stat-main"><strong id="monthMain">0</strong><span>Main</span></div>
+                        <div class="stat stat-off"><strong id="monthOff">0</strong><span>Tidak main</span></div>
+                    </div>
+                </article>
+                <article class="report-card">
+                    <p class="kicker">Tahun ini</p>
+                    <h2 id="reportYear">—</h2>
+                    <div class="report-stats">
+                        <div class="stat stat-main"><strong id="yearMain">0</strong><span>Main</span></div>
+                        <div class="stat stat-off"><strong id="yearOff">0</strong><span>Tidak main</span></div>
+                    </div>
+                </article>
+                <article class="report-card">
+                    <p class="kicker">Target 6 bulan</p>
+                    <h2 id="streakCount">0 hari beruntun</h2>
+                    <p class="hint" id="streakLeft">183 hari lagi menuju 6 bulan tidak main.</p>
+                </article>
             </div>
         </section>
     </main>
@@ -130,8 +114,10 @@
             unlockUrl: @json(route('secret.unlock')),
             lockUrl: @json(route('secret.lock')),
             pin: '8421',
+            saveUrl: @json(route('secret.save')),
+            marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=2"></script>
 </body>
 </html>

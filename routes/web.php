@@ -21,6 +21,7 @@ Route::post('/rahasia/buka', [\App\Http\Controllers\SecretGateController::class,
     ->middleware('throttle:12,1')
     ->name('secret.unlock');
 Route::post('/rahasia/kunci', [\App\Http\Controllers\SecretGateController::class, 'lock'])->name('secret.lock');
+Route::post('/rahasia/catatan', [\App\Http\Controllers\SecretGateController::class, 'save'])->name('secret.save');
 
 // =======================================================
 // 🧩 MIDDLEWARE LOGIN (auth + verified)

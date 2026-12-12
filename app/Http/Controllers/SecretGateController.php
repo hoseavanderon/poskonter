@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HabitCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,8 +15,11 @@ class SecretGateController extends Controller
 
     public function show(Request $request): View
     {
+        $unlocked = (bool) $request->session()->get(self::SESSION_KEY, false);
+
         return view('secret.gate', [
-            'unlocked' => (bool) $request->session()->get(self::SESSION_KEY, false),
+            'unlocked' => $unlocked,
+            'marks' => $unlocked ? HabitCalendar::marks() : [],
         ]);
     }
 
@@ -29,7 +33,31 @@ class SecretGateController extends Controller
 
         $request->session()->put(self::SESSION_KEY, true);
 
-        return response()->json(['ok' => true]);
+        return response()->json([
+            'ok' => true,
+            'marks' => HabitCalendar::marks(),
+        ]);
+    }
+
+    public function save(Request $request): JsonResponse
+    {
+        if (! $request->session()->get(self::SESSION_KEY)) {
+            return response()->json(['ok' => false], 403);
+        }
+
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'status' => ['required', 'in:main,off,clear'],
+        ]);
+
+        if (! HabitCalendar::contains($data['date'])) {
+            return response()->json(['ok' => false, 'message' => 'Tanggal di luar kalender.'], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'marks' => HabitCalendar::save($data['date'], $data['status']),
+        ]);
     }
 
     public function lock(Request $request): JsonResponse
