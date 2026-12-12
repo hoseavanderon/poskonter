@@ -21,6 +21,8 @@
 
     var MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var TARGET_DAYS = 183;
+    var ICON_MAIN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    var ICON_OFF = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
     var pin = '';
     var busy = false;
     var marks = Object.assign({}, config.marks || {});
@@ -176,7 +178,7 @@
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
             var pickedClass = key === picked ? ' is-picked' : '';
-            var glyph = status === 'main' ? '✕' : status === 'off' ? '✓' : '';
+            var glyph = status === 'main' ? ICON_MAIN : status === 'off' ? ICON_OFF : '';
             days += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
                 '<span class="day-num">' + day + '</span>' +
                 '<span class="day-glyph">' + glyph + '</span>' +

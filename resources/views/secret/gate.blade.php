@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=7">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <div class="stage" aria-hidden="true">
@@ -76,12 +76,15 @@
             </div>
 
             <div id="calendarView">
-                <p class="legend"><span class="swatch swatch-main">✕ Main</span><span class="swatch swatch-off">✓ Tidak main</span></p>
+                <p class="legend">
+                    <span class="swatch swatch-main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span>
+                    <span class="swatch swatch-off"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span>
+                </p>
 
                 <div class="year-grid" id="yearGrid"></div>
                 <div class="chooser" id="dayChooser">
-                    <button type="button" class="opt opt-main" data-status="main" aria-label="Main">✕</button>
-                    <button type="button" class="opt opt-off" data-status="off" aria-label="Tidak main">✓</button>
+                    <button type="button" class="opt opt-main" data-status="main" aria-label="Main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+                    <button type="button" class="opt opt-off" data-status="off" aria-label="Tidak main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg></button>
                 </div>
             </div>
 
@@ -90,16 +93,16 @@
                     <p class="kicker">Bulan ini</p>
                     <h2 id="reportMonth">—</h2>
                     <div class="report-stats">
-                        <div class="stat stat-main"><strong id="monthMain">0</strong><span>Main</span></div>
-                        <div class="stat stat-off"><strong id="monthOff">0</strong><span>Tidak main</span></div>
+                        <div class="stat stat-main"><strong id="monthMain">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span></div>
+                        <div class="stat stat-off"><strong id="monthOff">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span></div>
                     </div>
                 </article>
                 <article class="report-card">
                     <p class="kicker">Tahun ini</p>
                     <h2 id="reportYear">—</h2>
                     <div class="report-stats">
-                        <div class="stat stat-main"><strong id="yearMain">0</strong><span>Main</span></div>
-                        <div class="stat stat-off"><strong id="yearOff">0</strong><span>Tidak main</span></div>
+                        <div class="stat stat-main"><strong id="yearMain">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span></div>
+                        <div class="stat stat-off"><strong id="yearOff">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span></div>
                     </div>
                 </article>
                 <article class="report-card">
@@ -121,6 +124,6 @@
             marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}?v=6"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=7"></script>
 </body>
 </html>
