@@ -255,50 +255,155 @@
     function chartDays() {
         var cursor = new Date(2026, 11, 10);
         var end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var endKey = dateKey(end.getFullYear(), end.getMonth() + 1, end.getDate());
         var days = [];
         var run = 0;
 
         while (cursor <= end) {
             var key = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
             var status = marks[key] || '';
-            var endKey = dateKey(end.getFullYear(), end.getMonth() + 1, end.getDate());
             if (status === 'off') run += 1;
-            else if (!(status === '' && key === endKey)) run = 0;
-            days.push({
-                key: key,
-                status: status,
-                streak: status === 'off' ? run : 0
-            });
+            else if (status === 'main' || key !== endKey) run = 0;
+            days.push({ key: key, status: status, streak: run });
             cursor.setDate(cursor.getDate() + 1);
         }
 
         return days.length > 90 ? days.slice(-90) : days;
     }
 
+    function smoothLine(points) {
+        if (points.length === 1) {
+            var only = points[0];
+            return 'M ' + (only.x - 28).toFixed(1) + ' ' + only.y.toFixed(1) + ' L ' + (only.x + 28).toFixed(1) + ' ' + only.y.toFixed(1);
+        }
+
+        var path = 'M ' + points[0].x.toFixed(1) + ' ' + points[0].y.toFixed(1);
+        for (var index = 0; index < points.length - 1; index++) {
+            var prev = points[Math.max(0, index - 1)];
+            var current = points[index];
+            var next = points[index + 1];
+            var after = points[Math.min(points.length - 1, index + 2)];
+            var c1x = current.x + (next.x - prev.x) / 6;
+            var c1y = current.y + (next.y - prev.y) / 6;
+            var c2x = next.x - (after.x - current.x) / 6;
+            var c2y = next.y - (after.y - current.y) / 6;
+            path += ' C ' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ', ' + next.x.toFixed(1) + ' ' + next.y.toFixed(1);
+        }
+        return path;
+    }
+
+    function bindChart(chart) {
+        if (chart.dataset.bound) return;
+        chart.dataset.bound = '1';
+
+        chart.addEventListener('pointermove', function (event) {
+            var points = chart._points || [];
+            var svg = chart.querySelector('svg');
+            var tip = chart.querySelector('.stock-tip');
+            var guide = chart.querySelector('.stock-guide');
+            if (!points.length || !svg || !tip || !guide) return;
+
+            var rect = svg.getBoundingClientRect();
+            var x = ((event.clientX - rect.left) / rect.width) * 640;
+            var nearest = points[0];
+            var best = Infinity;
+            points.forEach(function (point) {
+                var gap = Math.abs(point.x - x);
+                if (gap < best) {
+                    best = gap;
+                    nearest = point;
+                }
+            });
+
+            guide.setAttribute('x1', nearest.x);
+            guide.setAttribute('x2', nearest.x);
+            guide.classList.add('is-on');
+            tip.hidden = false;
+            tip.textContent = Number(nearest.key.slice(8)) + ' ' + MONTHS[Number(nearest.key.slice(5, 7)) - 1] + ' · ' + nearest.streak + ' hari';
+            tip.style.left = ((nearest.x / 640) * rect.width) + 'px';
+        });
+
+        chart.addEventListener('pointerleave', function () {
+            var guide = chart.querySelector('.stock-guide');
+            var tip = chart.querySelector('.stock-tip');
+            if (guide) guide.classList.remove('is-on');
+            if (tip) tip.hidden = true;
+        });
+    }
+
     function renderChart(days) {
         var chart = document.getElementById('streakChart');
+        var caption = document.getElementById('chartCaption');
+        if (!days.length) {
+            chart.innerHTML = '';
+            chart._points = [];
+            caption.textContent = 'Belum ada hari tercatat.';
+            return;
+        }
+
+        var width = 640;
+        var height = 176;
+        var padX = 16;
+        var padTop = 24;
+        var padBottom = 20;
         var peak = 1;
         days.forEach(function (day) {
             if (day.streak > peak) peak = day.streak;
         });
 
-        chart.innerHTML = days.map(function (day, index) {
-            var height = day.streak > 0 ? Math.max(12, Math.round((day.streak / peak) * 100)) : 8;
-            var kind = day.status === 'main' ? 'is-main' : day.status === 'off' ? 'is-off' : 'is-empty';
-            var label = Number(day.key.slice(8)) + ' ' + MONTHS[Number(day.key.slice(5, 7)) - 1];
-            return '<span class="bar ' + kind + '" style="height:' + height + '%;animation-delay:' + Math.min(index * 18, 360) + 'ms" title="' + label + '"></span>';
+        var coords = days.map(function (day, index) {
+            var x = days.length === 1 ? width / 2 : padX + (index / (days.length - 1)) * (width - padX * 2);
+            var y = padTop + (1 - day.streak / peak) * (height - padTop - padBottom);
+            return { x: x, y: y, key: day.key, streak: day.streak, status: day.status };
+        });
+        var line = smoothLine(coords);
+        var floor = height - padBottom;
+        var area = line + ' L ' + coords[coords.length - 1].x.toFixed(1) + ' ' + floor + ' L ' + coords[0].x.toFixed(1) + ' ' + floor + ' Z';
+        var last = coords[coords.length - 1];
+        var up = last.status !== 'main';
+        var color = up ? '#30d158' : '#ff453a';
+        var grids = [0, 0.5, 1].map(function (step) {
+            var y = padTop + (1 - step) * (height - padTop - padBottom);
+            return '<line class="stock-grid" x1="' + padX + '" x2="' + (width - padX) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"></line>';
         }).join('');
 
-        var caption = document.getElementById('chartCaption');
-        if (!days.length) {
-            caption.textContent = 'Belum ada hari tercatat.';
-            return;
-        }
+        chart.classList.toggle('is-up', up);
+        chart.classList.toggle('is-down', !up);
+        chart._points = coords;
+        chart.innerHTML =
+            '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Grafik streak">' +
+                '<defs><linearGradient id="stockFill" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.42"></stop>' +
+                    '<stop offset="100%" stop-color="' + color + '" stop-opacity="0"></stop>' +
+                '</linearGradient></defs>' +
+                grids +
+                '<path class="stock-area" d="' + area + '"></path>' +
+                '<path class="stock-line" d="' + line + '"></path>' +
+                '<line class="stock-guide" x1="0" x2="0" y1="' + padTop + '" y2="' + floor + '"></line>' +
+                '<circle class="stock-pulse" cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="4">' +
+                    '<animate attributeName="r" values="4;16" dur="1.6s" begin="0.9s" repeatCount="indefinite"></animate>' +
+                    '<animate attributeName="opacity" values="0.45;0" dur="1.6s" begin="0.9s" repeatCount="indefinite"></animate>' +
+                '</circle>' +
+                '<circle class="stock-dot" cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="4"></circle>' +
+            '</svg>' +
+            '<div class="stock-tip" hidden></div>';
+
+        var path = chart.querySelector('.stock-line');
+        var length = path.getTotalLength() || 1;
+        path.style.strokeDasharray = String(length);
+        path.style.strokeDashoffset = String(length);
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                path.style.strokeDashoffset = '0';
+            });
+        });
+        bindChart(chart);
+
         var first = days[0].key;
-        var last = days[days.length - 1].key;
+        var end = days[days.length - 1].key;
         caption.textContent = days.length === 90
             ? '90 hari terakhir'
-            : Number(first.slice(8)) + ' ' + MONTHS[Number(first.slice(5, 7)) - 1] + ' – ' + Number(last.slice(8)) + ' ' + MONTHS[Number(last.slice(5, 7)) - 1];
+            : Number(first.slice(8)) + ' ' + MONTHS[Number(first.slice(5, 7)) - 1] + ' – ' + Number(end.slice(8)) + ' ' + MONTHS[Number(end.slice(5, 7)) - 1];
     }
 
     function renderRing(streak) {
