@@ -11,6 +11,8 @@ class HabitCalendar
 
     public const START_MONTH = 12;
 
+    public const START_DAY = 10;
+
     public const FILE = 'secret-habits.json';
 
     public static function endYear(?Carbon $today = null): int
@@ -23,7 +25,7 @@ class HabitCalendar
     public static function contains(string $date, ?Carbon $today = null): bool
     {
         $day = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
-        $start = Carbon::create(self::START_YEAR, self::START_MONTH, 1)->startOfDay();
+        $start = Carbon::create(self::START_YEAR, self::START_MONTH, self::START_DAY)->startOfDay();
         $end = Carbon::create(self::endYear($today), 12, 31)->endOfDay();
 
         return $day->betweenIncluded($start, $end);

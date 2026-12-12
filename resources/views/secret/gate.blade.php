@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=4">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <div class="stage" aria-hidden="true">
@@ -70,16 +70,24 @@
             <div id="calendarView">
                 <p class="legend"><span class="swatch swatch-main">✕ Main</span><span class="swatch swatch-off">✓ Tidak main</span></p>
 
-                <div class="month-bar">
-                    <button type="button" class="chip" id="prevMonth" aria-label="Bulan sebelumnya">←</button>
-                    <h2 id="monthLabel">Desember 2026</h2>
-                    <button type="button" class="chip" id="nextMonth" aria-label="Bulan berikutnya">→</button>
-                </div>
+                <div class="board">
+                    <div class="month-bar">
+                        <button type="button" class="chip" id="prevMonth" aria-label="Bulan sebelumnya">←</button>
+                        <h2 id="monthLabel">Desember 2026</h2>
+                        <button type="button" class="chip" id="nextMonth" aria-label="Bulan berikutnya">→</button>
+                    </div>
 
-                <div class="weekdays" aria-hidden="true">
-                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                    <div class="weekdays" aria-hidden="true">
+                        <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                    </div>
+                    <div class="days-wrap">
+                        <div class="days" id="dayGrid"></div>
+                        <div class="chooser" id="dayChooser">
+                            <button type="button" class="opt opt-main" data-status="main" aria-label="Main">✕</button>
+                            <button type="button" class="opt opt-off" data-status="off" aria-label="Tidak main">✓</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="days" id="dayGrid"></div>
             </div>
 
             <div id="reportView" hidden>
@@ -118,6 +126,6 @@
             marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}?v=2"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=4"></script>
 </body>
 </html>

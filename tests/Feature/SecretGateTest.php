@@ -81,11 +81,23 @@ class SecretGateTest extends TestCase
         $this->assertSame(1, $report['year']['off']);
     }
 
+    public function test_days_before_the_tenth_cannot_be_marked(): void
+    {
+        Carbon::setTestNow('2026-12-12');
+        $this->postJson('/rahasia/buka', ['pin' => '8421'])->assertOk();
+
+        $this->postJson('/rahasia/catatan', [
+            'date' => '2026-12-09',
+            'status' => 'main',
+        ])->assertStatus(422);
+    }
+
     public function test_calendar_grows_past_2027(): void
     {
         Carbon::setTestNow('2026-12-12');
         $this->assertSame(2027, HabitCalendar::endYear());
-        $this->assertTrue(HabitCalendar::contains('2026-12-01'));
+        $this->assertFalse(HabitCalendar::contains('2026-12-09'));
+        $this->assertTrue(HabitCalendar::contains('2026-12-10'));
         $this->assertTrue(HabitCalendar::contains('2027-12-31'));
         $this->assertFalse(HabitCalendar::contains('2026-11-30'));
         $this->assertFalse(HabitCalendar::contains('2028-01-01'));

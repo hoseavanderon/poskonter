@@ -9,6 +9,7 @@
     var pinStatus = document.getElementById('pinStatus');
     var glow = document.getElementById('glow');
     var dayGrid = document.getElementById('dayGrid');
+    var chooser = document.getElementById('dayChooser');
     var monthLabel = document.getElementById('monthLabel');
     var prevMonth = document.getElementById('prevMonth');
     var nextMonth = document.getElementById('nextMonth');
@@ -162,6 +163,7 @@
         var lead = (first.getDay() + 6) % 7;
         var count = new Date(viewYear, viewMonth, 0).getDate();
         var todayKey = dateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+        var picked = chooser.dataset.date || '';
         var html = '';
 
         for (var i = 0; i < lead; i++) {
@@ -171,19 +173,41 @@
         for (var day = 1; day <= count; day++) {
             var key = dateKey(viewYear, viewMonth, day);
             var status = marks[key] || '';
+            var locked = key < '2026-12-10';
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
+            var pickedClass = key === picked ? ' is-picked' : '';
             var glyph = status === 'main' ? '✕' : status === 'off' ? '✓' : '';
-            html += '<div class="day' + state + todayClass + '" data-date="' + key + '">' +
+            html += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
                 '<span class="day-num">' + day + '</span>' +
                 '<span class="day-glyph">' + glyph + '</span>' +
-                '<div class="day-opts">' +
-                '<button type="button" class="opt" data-status="main" aria-label="Main tanggal ' + day + '" aria-pressed="' + (status === 'main') + '">✕</button>' +
-                '<button type="button" class="opt" data-status="off" aria-label="Tidak main tanggal ' + day + '" aria-pressed="' + (status === 'off') + '">✓</button>' +
-                '</div></div>';
+                '</button>';
         }
 
         dayGrid.innerHTML = html;
+    }
+
+    function closeChooser() {
+        chooser.classList.remove('is-open');
+        chooser.dataset.date = '';
+        dayGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
+            day.classList.remove('is-picked');
+        });
+    }
+
+    function openChooser(dayEl) {
+        var wrap = dayGrid.parentElement.getBoundingClientRect();
+        var box = dayEl.getBoundingClientRect();
+        chooser.style.left = (box.left - wrap.left + box.width / 2) + 'px';
+        chooser.style.top = (box.bottom - wrap.top + 8) + 'px';
+        chooser.dataset.date = dayEl.dataset.date;
+        dayGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
+            day.classList.remove('is-picked');
+        });
+        dayEl.classList.add('is-picked');
+        chooser.classList.remove('is-open');
+        void chooser.offsetWidth;
+        chooser.classList.add('is-open');
     }
 
     function streakCount() {
@@ -281,6 +305,7 @@
     });
 
     prevMonth.addEventListener('click', function () {
+        closeChooser();
         viewMonth -= 1;
         if (viewMonth < 1) {
             viewMonth = 12;
@@ -290,6 +315,7 @@
     });
 
     nextMonth.addEventListener('click', function () {
+        closeChooser();
         viewMonth += 1;
         if (viewMonth > 12) {
             viewMonth = 1;
@@ -299,11 +325,27 @@
     });
 
     dayGrid.addEventListener('click', function (event) {
+        var day = event.target.closest('.day');
+        if (!day || !day.dataset.date || day.disabled || day.classList.contains('is-locked')) return;
+        if (chooser.classList.contains('is-open') && chooser.dataset.date === day.dataset.date) {
+            closeChooser();
+            return;
+        }
+        openChooser(day);
+    });
+
+    chooser.addEventListener('click', function (event) {
         var button = event.target.closest('.opt');
-        if (!button) return;
-        var day = button.closest('.day');
-        if (!day || !day.dataset.date) return;
-        setMark(day.dataset.date, button.dataset.status);
+        if (!button || !chooser.dataset.date) return;
+        var date = chooser.dataset.date;
+        closeChooser();
+        setMark(date, button.dataset.status);
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!chooser.classList.contains('is-open')) return;
+        if (chooser.contains(event.target) || event.target.closest('.day')) return;
+        closeChooser();
     });
 
     showCalendar.addEventListener('click', function () { showTab(false); });
