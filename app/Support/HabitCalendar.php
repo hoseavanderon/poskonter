@@ -31,6 +31,19 @@ class HabitCalendar
         return $day->betweenIncluded($start, $end);
     }
 
+    public static function editable(string $date, ?Carbon $today = null): bool
+    {
+        $today ??= now();
+
+        if (! self::contains($date, $today)) {
+            return false;
+        }
+
+        $day = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
+
+        return $day->lessThanOrEqualTo($today->copy()->startOfDay());
+    }
+
     public static function marks(): array
     {
         if (! Storage::disk('local')->exists(self::FILE)) {

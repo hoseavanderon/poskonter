@@ -50,8 +50,12 @@ class SecretGateController extends Controller
             'status' => ['required', 'in:main,off,clear'],
         ]);
 
-        if (! HabitCalendar::contains($data['date'])) {
-            return response()->json(['ok' => false, 'message' => 'Tanggal di luar kalender.'], 422);
+        if (! HabitCalendar::editable($data['date'])) {
+            $message = HabitCalendar::contains($data['date'])
+                ? 'Tanggal ini belum bisa diubah.'
+                : 'Tanggal di luar kalender.';
+
+            return response()->json(['ok' => false, 'message' => $message], 422);
         }
 
         return response()->json([

@@ -112,6 +112,22 @@ class SecretGateTest extends TestCase
         );
     }
 
+    public function test_a_future_day_cannot_be_marked(): void
+    {
+        Carbon::setTestNow('2026-12-12');
+        $this->postJson('/rahasia/buka', ['pin' => '8421'])->assertOk();
+
+        $this->postJson('/rahasia/catatan', [
+            'date' => '2026-12-13',
+            'status' => 'off',
+        ])->assertStatus(422);
+
+        $this->postJson('/rahasia/catatan', [
+            'date' => '2026-12-12',
+            'status' => 'off',
+        ])->assertOk()->assertJsonPath('marks.2026-12-12', 'off');
+    }
+
     public function test_calendar_grows_past_2027(): void
     {
         Carbon::setTestNow('2026-12-12');
@@ -121,6 +137,9 @@ class SecretGateTest extends TestCase
         $this->assertTrue(HabitCalendar::contains('2027-12-31'));
         $this->assertFalse(HabitCalendar::contains('2026-11-30'));
         $this->assertFalse(HabitCalendar::contains('2028-01-01'));
+
+        $this->assertTrue(HabitCalendar::editable('2026-12-12'));
+        $this->assertFalse(HabitCalendar::editable('2026-12-13'));
 
         Carbon::setTestNow('2029-06-01');
         $this->assertSame(2029, HabitCalendar::endYear());

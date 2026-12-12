@@ -5,20 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#0a0a0a">
+    <meta name="theme-color" content="#000000">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=11">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
-    <div class="stage" aria-hidden="true">
-        <span class="glow" id="glow"></span>
-        <span class="grid"></span>
-        <span class="ring ring-a"></span>
-        <span class="ring ring-b"></span>
-        <span class="ring ring-c"></span>
-    </div>
-
     <main class="shell">
         <section class="lock" id="lockScreen" @if($unlocked) hidden @endif>
             <p class="kicker">Akses pribadi</p>
@@ -75,7 +67,7 @@
                 <button type="button" class="chip" id="showReport" role="tab" aria-selected="false">Laporan</button>
             </div>
 
-            <div id="calendarView">
+            <div class="pane" id="calendarView">
                 <p class="legend">
                     <span class="swatch swatch-main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span>
                     <span class="swatch swatch-off"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span>
@@ -88,7 +80,20 @@
                 </div>
             </div>
 
-            <div id="reportView" hidden>
+            <div class="pane" id="reportView" hidden>
+                <article class="report-card streak-card">
+                    <div class="streak-head">
+                        <div>
+                            <p class="kicker">Streak tidak main</p>
+                            <h2 class="streak-number"><span id="streakCount">0</span><small>hari</small></h2>
+                        </div>
+                        <div class="ring" id="streakRing" aria-hidden="true"></div>
+                    </div>
+                    <p class="hint" id="streakLeft">183 hari lagi menuju 6 bulan tidak main.</p>
+                    <div class="streak-track" aria-hidden="true"><span id="streakFill"></span></div>
+                    <div class="chart" id="streakChart"></div>
+                    <p class="chart-caption" id="chartCaption">Belum ada hari tercatat.</p>
+                </article>
                 <article class="report-card">
                     <p class="kicker">Bulan ini</p>
                     <h2 id="reportMonth">—</h2>
@@ -105,11 +110,6 @@
                         <div class="stat stat-off"><strong id="yearOff">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span></div>
                     </div>
                 </article>
-                <article class="report-card">
-                    <p class="kicker">Target 6 bulan</p>
-                    <h2 id="streakCount">0 hari beruntun</h2>
-                    <p class="hint" id="streakLeft">183 hari lagi menuju 6 bulan tidak main.</p>
-                </article>
             </div>
         </section>
     </main>
@@ -124,6 +124,6 @@
             marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}?v=8"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=12"></script>
 </body>
 </html>

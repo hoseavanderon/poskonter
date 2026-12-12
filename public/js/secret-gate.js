@@ -7,7 +7,6 @@
     var pinPad = document.getElementById('pinPad');
     var pinDots = document.getElementById('pinDots');
     var pinStatus = document.getElementById('pinStatus');
-    var glow = document.getElementById('glow');
     var yearGrid = document.getElementById('yearGrid');
     var chooser = document.getElementById('dayChooser');
     var clockTime = document.getElementById('clockTime');
@@ -101,7 +100,7 @@
         welcomeScreen.classList.remove('is-play');
         void welcomeScreen.offsetWidth;
         welcomeScreen.classList.add('is-play');
-        window.setTimeout(showRoom, 2100);
+        window.setTimeout(showRoom, 1680);
     }
 
     function failPin() {
@@ -114,7 +113,7 @@
             lockScreen.classList.remove('is-wrong');
             setStatus('Tekan tombol PIN di bawah');
             busy = false;
-        }, 520);
+        }, 460);
     }
 
     function submitPin() {
@@ -173,13 +172,15 @@
 
         for (var day = 1; day <= count; day++) {
             var key = dateKey(year, month, day);
-            var locked = key < '2026-12-10';
+            var beforeStart = key < '2026-12-10';
+            var future = key > todayKey;
+            var locked = beforeStart || future;
             var status = locked ? '' : (marks[key] || '');
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
             var pickedClass = key === picked ? ' is-picked' : '';
             var glyph = status === 'main' ? ICON_MAIN : '';
-            days += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
+            days += '<button type="button" class="day' + state + todayClass + pickedClass + (beforeStart ? ' is-locked' : '') + (future ? ' is-future' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
                 '<span class="day-num">' + day + '</span>' +
                 '<span class="day-glyph">' + glyph + '</span>' +
                 '</button>';
@@ -191,6 +192,7 @@
     }
 
     function renderCalendar() {
+        today = new Date();
         var html = '';
         var end = endYear(today);
         var year = 2026;
@@ -234,6 +236,7 @@
     }
 
     function streakCount() {
+        today = new Date();
         var cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         var key = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
         if (marks[key] === 'main') return 0;
@@ -249,7 +252,75 @@
         return total;
     }
 
+    function chartDays() {
+        var cursor = new Date(2026, 11, 10);
+        var end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var days = [];
+        var run = 0;
+
+        while (cursor <= end) {
+            var key = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
+            var status = marks[key] || '';
+            var endKey = dateKey(end.getFullYear(), end.getMonth() + 1, end.getDate());
+            if (status === 'off') run += 1;
+            else if (!(status === '' && key === endKey)) run = 0;
+            days.push({
+                key: key,
+                status: status,
+                streak: status === 'off' ? run : 0
+            });
+            cursor.setDate(cursor.getDate() + 1);
+        }
+
+        return days.length > 90 ? days.slice(-90) : days;
+    }
+
+    function renderChart(days) {
+        var chart = document.getElementById('streakChart');
+        var peak = 1;
+        days.forEach(function (day) {
+            if (day.streak > peak) peak = day.streak;
+        });
+
+        chart.innerHTML = days.map(function (day, index) {
+            var height = day.streak > 0 ? Math.max(12, Math.round((day.streak / peak) * 100)) : 8;
+            var kind = day.status === 'main' ? 'is-main' : day.status === 'off' ? 'is-off' : 'is-empty';
+            var label = Number(day.key.slice(8)) + ' ' + MONTHS[Number(day.key.slice(5, 7)) - 1];
+            return '<span class="bar ' + kind + '" style="height:' + height + '%;animation-delay:' + Math.min(index * 18, 360) + 'ms" title="' + label + '"></span>';
+        }).join('');
+
+        var caption = document.getElementById('chartCaption');
+        if (!days.length) {
+            caption.textContent = 'Belum ada hari tercatat.';
+            return;
+        }
+        var first = days[0].key;
+        var last = days[days.length - 1].key;
+        caption.textContent = days.length === 90
+            ? '90 hari terakhir'
+            : Number(first.slice(8)) + ' ' + MONTHS[Number(first.slice(5, 7)) - 1] + ' – ' + Number(last.slice(8)) + ' ' + MONTHS[Number(last.slice(5, 7)) - 1];
+    }
+
+    function renderRing(streak) {
+        var ring = document.getElementById('streakRing');
+        var radius = 36;
+        var length = 2 * Math.PI * radius;
+        var ratio = Math.min(1, streak / TARGET_DAYS);
+        var shown = streak === 0 ? 0 : Math.max(ratio, 0.045);
+        var offset = length - (shown * length);
+        ring.innerHTML = '<svg viewBox="0 0 88 88" aria-hidden="true"><circle class="ring-track" cx="44" cy="44" r="36"></circle><circle class="ring-value" cx="44" cy="44" r="36" stroke-dasharray="' + length.toFixed(2) + '" stroke-dashoffset="' + length.toFixed(2) + '"></circle></svg><strong>' + Math.round(ratio * 100) + '%</strong>';
+        var value = ring.querySelector('.ring-value');
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                value.style.strokeDashoffset = offset.toFixed(2);
+            });
+        });
+        document.getElementById('streakFill').style.width = (shown * 100) + '%';
+    }
+
     function renderReport() {
+        today = new Date();
+        var todayKey = dateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
         var monthMain = 0;
         var monthOff = 0;
         var yearMain = 0;
@@ -258,7 +329,7 @@
         var month = year + '-' + pad(today.getMonth() + 1);
 
         Object.keys(marks).forEach(function (date) {
-            if (date < '2026-12-10') return;
+            if (date < '2026-12-10' || date > todayKey) return;
             if (marks[date] !== 'main' && marks[date] !== 'off') return;
             if (date.slice(0, 7) === month) {
                 if (marks[date] === 'main') monthMain += 1;
@@ -279,13 +350,17 @@
 
         var streak = streakCount();
         var left = Math.max(0, TARGET_DAYS - streak);
-        document.getElementById('streakCount').textContent = streak + ' hari beruntun';
+        document.getElementById('streakCount').textContent = String(streak);
         document.getElementById('streakLeft').textContent = left === 0
             ? 'Target 6 bulan tidak main sudah tercapai.'
             : left + ' hari lagi menuju 6 bulan tidak main.';
+        renderRing(streak);
+        renderChart(chartDays());
     }
 
     function setMark(date, status) {
+        var todayKey = dateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+        if (date < '2026-12-10' || date > todayKey) return;
         var next = marks[date] === status ? 'clear' : status;
         if (next === 'clear') delete marks[date];
         else marks[date] = next;
@@ -307,6 +382,10 @@
     function showTab(report) {
         calendarView.hidden = report;
         reportView.hidden = !report;
+        var pane = report ? reportView : calendarView;
+        pane.classList.remove('is-in');
+        void pane.offsetWidth;
+        pane.classList.add('is-in');
         showCalendar.classList.toggle('is-active', !report);
         showReport.classList.toggle('is-active', report);
         showCalendar.setAttribute('aria-selected', String(!report));
@@ -330,7 +409,7 @@
 
     yearGrid.addEventListener('click', function (event) {
         var day = event.target.closest('.day');
-        if (!day || !day.dataset.date || day.disabled || day.classList.contains('is-locked')) return;
+        if (!day || !day.dataset.date || day.disabled || day.classList.contains('is-locked') || day.classList.contains('is-future')) return;
         if (chooser.classList.contains('is-open') && chooser.dataset.date === day.dataset.date) {
             closeChooser();
             return;
@@ -359,11 +438,6 @@
         post(config.lockUrl).finally(function () {
             window.location.reload();
         });
-    });
-
-    document.addEventListener('pointermove', function (event) {
-        glow.style.left = event.clientX + 'px';
-        glow.style.top = event.clientY + 'px';
     });
 
     window.addEventListener('scroll', function () {
