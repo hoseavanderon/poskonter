@@ -8,11 +8,10 @@
     var pinDots = document.getElementById('pinDots');
     var pinStatus = document.getElementById('pinStatus');
     var glow = document.getElementById('glow');
-    var dayGrid = document.getElementById('dayGrid');
+    var yearGrid = document.getElementById('yearGrid');
     var chooser = document.getElementById('dayChooser');
-    var monthLabel = document.getElementById('monthLabel');
-    var prevMonth = document.getElementById('prevMonth');
-    var nextMonth = document.getElementById('nextMonth');
+    var clockTime = document.getElementById('clockTime');
+    var clockDate = document.getElementById('clockDate');
     var calendarView = document.getElementById('calendarView');
     var reportView = document.getElementById('reportView');
     var showCalendar = document.getElementById('showCalendar');
@@ -26,8 +25,7 @@
     var busy = false;
     var marks = Object.assign({}, config.marks || {});
     var today = new Date();
-    var viewYear = today.getFullYear();
-    var viewMonth = today.getMonth() + 1;
+    var clockStarted = false;
 
     function pad(value) {
         return String(value).padStart(2, '0');
@@ -39,20 +37,6 @@
 
     function endYear(now) {
         return Math.max(2027, now.getFullYear());
-    }
-
-    function inRange(year, month) {
-        var start = 2026 * 12 + 12;
-        var end = endYear(new Date()) * 12 + 12;
-        var value = year * 12 + month;
-        return value >= start && value <= end;
-    }
-
-    function clampView() {
-        if (!inRange(viewYear, viewMonth)) {
-            viewYear = 2026;
-            viewMonth = 12;
-        }
     }
 
     function renderDots() {
@@ -84,9 +68,28 @@
         lockScreen.hidden = true;
         body.classList.remove('is-locked');
         body.classList.add('is-open');
-        clampView();
+        startClock();
         renderCalendar();
         renderReport();
+    }
+
+    function startClock() {
+        if (clockStarted) return;
+        clockStarted = true;
+
+        function tick() {
+            var now = new Date();
+            clockTime.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            clockDate.textContent = now.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        tick();
+        window.setInterval(tick, 1000);
     }
 
     function playWelcome() {
@@ -154,54 +157,72 @@
         setStatus('Tekan tombol PIN di bawah');
     }
 
-    function renderCalendar() {
-        monthLabel.textContent = MONTHS[viewMonth - 1] + ' ' + viewYear;
-        prevMonth.disabled = !inRange(viewMonth === 1 ? viewYear - 1 : viewYear, viewMonth === 1 ? 12 : viewMonth - 1);
-        nextMonth.disabled = !inRange(viewMonth === 12 ? viewYear + 1 : viewYear, viewMonth === 12 ? 1 : viewMonth + 1);
-
-        var first = new Date(viewYear, viewMonth - 1, 1);
+    function monthMarkup(year, month) {
+        var first = new Date(year, month - 1, 1);
         var lead = (first.getDay() + 6) % 7;
-        var count = new Date(viewYear, viewMonth, 0).getDate();
+        var count = new Date(year, month, 0).getDate();
         var todayKey = dateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
         var picked = chooser.dataset.date || '';
-        var html = '';
+        var days = '';
 
-        for (var i = 0; i < lead; i++) {
-            html += '<div class="day is-empty"></div>';
+        for (var blank = 0; blank < lead; blank++) {
+            days += '<div class="day is-empty"></div>';
         }
 
         for (var day = 1; day <= count; day++) {
-            var key = dateKey(viewYear, viewMonth, day);
+            var key = dateKey(year, month, day);
             var status = marks[key] || '';
             var locked = key < '2026-12-10';
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
             var pickedClass = key === picked ? ' is-picked' : '';
             var glyph = status === 'main' ? '✕' : status === 'off' ? '✓' : '';
-            html += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
+            days += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
                 '<span class="day-num">' + day + '</span>' +
                 '<span class="day-glyph">' + glyph + '</span>' +
                 '</button>';
         }
 
-        dayGrid.innerHTML = html;
+        return '<article class="month"><h2>' + MONTHS[month - 1] + ' ' + year + '</h2>' +
+            '<div class="weekdays" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>' +
+            '<div class="days">' + days + '</div></article>';
+    }
+
+    function renderCalendar() {
+        var html = '';
+        var end = endYear(today);
+        var year = 2026;
+        var month = 12;
+
+        while (year < end || (year === end && month <= 12)) {
+            html += monthMarkup(year, month);
+            month += 1;
+            if (month > 12) {
+                month = 1;
+                year += 1;
+            }
+        }
+
+        yearGrid.innerHTML = html;
     }
 
     function closeChooser() {
-        chooser.classList.remove('is-open');
+        chooser.classList.remove('is-open', 'is-above');
         chooser.dataset.date = '';
-        dayGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
+        yearGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
             day.classList.remove('is-picked');
         });
     }
 
     function openChooser(dayEl) {
-        var wrap = dayGrid.parentElement.getBoundingClientRect();
         var box = dayEl.getBoundingClientRect();
-        chooser.style.left = (box.left - wrap.left + box.width / 2) + 'px';
-        chooser.style.top = (box.bottom - wrap.top + 8) + 'px';
+        var top = box.bottom + 8;
+        var above = top + 64 > window.innerHeight;
+        chooser.style.left = (box.left + box.width / 2) + 'px';
+        chooser.style.top = (above ? box.top - 8 : top) + 'px';
+        chooser.classList.toggle('is-above', above);
         chooser.dataset.date = dayEl.dataset.date;
-        dayGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
+        yearGrid.querySelectorAll('.day.is-picked').forEach(function (day) {
             day.classList.remove('is-picked');
         });
         dayEl.classList.add('is-picked');
@@ -304,27 +325,7 @@
         if (event.key === 'Escape') clearPin();
     });
 
-    prevMonth.addEventListener('click', function () {
-        closeChooser();
-        viewMonth -= 1;
-        if (viewMonth < 1) {
-            viewMonth = 12;
-            viewYear -= 1;
-        }
-        renderCalendar();
-    });
-
-    nextMonth.addEventListener('click', function () {
-        closeChooser();
-        viewMonth += 1;
-        if (viewMonth > 12) {
-            viewMonth = 1;
-            viewYear += 1;
-        }
-        renderCalendar();
-    });
-
-    dayGrid.addEventListener('click', function (event) {
+    yearGrid.addEventListener('click', function (event) {
         var day = event.target.closest('.day');
         if (!day || !day.dataset.date || day.disabled || day.classList.contains('is-locked')) return;
         if (chooser.classList.contains('is-open') && chooser.dataset.date === day.dataset.date) {
@@ -362,10 +363,9 @@
         glow.style.top = event.clientY + 'px';
     });
 
-    if (!inRange(viewYear, viewMonth)) {
-        viewYear = 2026;
-        viewMonth = 12;
-    }
+    window.addEventListener('scroll', function () {
+        if (chooser.classList.contains('is-open')) closeChooser();
+    }, true);
 
     if (config.unlocked) {
         showRoom();
