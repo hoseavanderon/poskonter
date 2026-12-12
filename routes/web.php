@@ -16,6 +16,12 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
+Route::get('/rahasia', [\App\Http\Controllers\SecretGateController::class, 'show'])->name('secret.gate');
+Route::post('/rahasia/buka', [\App\Http\Controllers\SecretGateController::class, 'unlock'])
+    ->middleware('throttle:12,1')
+    ->name('secret.unlock');
+Route::post('/rahasia/kunci', [\App\Http\Controllers\SecretGateController::class, 'lock'])->name('secret.lock');
+
 // =======================================================
 // 🧩 MIDDLEWARE LOGIN (auth + verified)
 // =======================================================
