@@ -171,8 +171,8 @@
 
         for (var day = 1; day <= count; day++) {
             var key = dateKey(year, month, day);
-            var status = marks[key] || '';
             var locked = key < '2026-12-10';
+            var status = locked ? '' : (marks[key] || '');
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
             var pickedClass = key === picked ? ' is-picked' : '';
@@ -256,6 +256,7 @@
         var month = year + '-' + pad(today.getMonth() + 1);
 
         Object.keys(marks).forEach(function (date) {
+            if (date < '2026-12-10') return;
             if (marks[date] !== 'main' && marks[date] !== 'off') return;
             if (date.slice(0, 7) === month) {
                 if (marks[date] === 'main') monthMain += 1;

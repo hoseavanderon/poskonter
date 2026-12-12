@@ -90,6 +90,26 @@ class SecretGateTest extends TestCase
             'date' => '2026-12-09',
             'status' => 'main',
         ])->assertStatus(422);
+
+        $this->postJson('/rahasia/catatan', [
+            'date' => '2026-12-01',
+            'status' => 'main',
+        ])->assertStatus(422);
+    }
+
+    public function test_a_mark_on_the_first_of_december_is_cleared(): void
+    {
+        Carbon::setTestNow('2026-12-12');
+        Storage::disk('local')->put(HabitCalendar::FILE, json_encode([
+            '2026-12-01' => 'main',
+            '2026-12-10' => 'off',
+        ]));
+
+        $this->assertSame(['2026-12-10' => 'off'], HabitCalendar::marks());
+        $this->assertSame(
+            ['2026-12-10' => 'off'],
+            json_decode(Storage::disk('local')->get(HabitCalendar::FILE), true)
+        );
     }
 
     public function test_calendar_grows_past_2027(): void

@@ -37,9 +37,14 @@ class HabitCalendar
             return [];
         }
 
-        $decoded = json_decode(Storage::disk('local')->get(self::FILE), true);
+        return self::withFile(function (array $marks, $handle): array {
+            $clean = self::onlyAllowed($marks);
+            if ($clean !== $marks) {
+                self::write($handle, $clean);
+            }
 
-        return is_array($decoded) ? $decoded : [];
+            return $clean;
+        });
     }
 
     public static function save(string $date, string $status): array
@@ -51,6 +56,29 @@ class HabitCalendar
             mkdir($directory, 0755, true);
         }
 
+        return self::withFile(function (array $marks, $handle) use ($date, $status): array {
+            $marks = self::onlyAllowed($marks);
+
+            if ($status === 'clear') {
+                unset($marks[$date]);
+            } else {
+                $marks[$date] = $status;
+            }
+
+            $marks = self::onlyAllowed($marks);
+            self::write($handle, $marks);
+
+            return $marks;
+        });
+    }
+
+    /**
+     * @param  callable(array<string, mixed>, resource): array<string, string>  $callback
+     * @return array<string, string>
+     */
+    private static function withFile(callable $callback): array
+    {
+        $path = Storage::disk('local')->path(self::FILE);
         $handle = fopen($path, 'c+');
         flock($handle, LOCK_EX);
 
@@ -60,22 +88,49 @@ class HabitCalendar
             $marks = [];
         }
 
-        if ($status === 'clear') {
-            unset($marks[$date]);
-        } else {
-            $marks[$date] = $status;
+        $result = $callback($marks, $handle);
+
+        flock($handle, LOCK_UN);
+        fclose($handle);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $marks
+     * @return array<string, string>
+     */
+    private static function onlyAllowed(array $marks): array
+    {
+        $clean = [];
+
+        foreach ($marks as $date => $status) {
+            if (! is_string($date) || ! in_array($status, ['main', 'off'], true)) {
+                continue;
+            }
+
+            if (! self::contains($date)) {
+                continue;
+            }
+
+            $clean[$date] = $status;
         }
 
-        ksort($marks);
+        ksort($clean);
 
+        return $clean;
+    }
+
+    /**
+     * @param  resource  $handle
+     * @param  array<string, string>  $marks
+     */
+    private static function write($handle, array $marks): void
+    {
         ftruncate($handle, 0);
         rewind($handle);
         fwrite($handle, json_encode($marks));
         fflush($handle);
-        flock($handle, LOCK_UN);
-        fclose($handle);
-
-        return $marks;
     }
 
     public static function report(array $marks, ?Carbon $today = null): array
