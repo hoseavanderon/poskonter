@@ -178,7 +178,7 @@
             var state = status === 'main' ? ' is-main' : status === 'off' ? ' is-off' : '';
             var todayClass = key === todayKey ? ' is-today' : '';
             var pickedClass = key === picked ? ' is-picked' : '';
-            var glyph = status === 'main' ? ICON_MAIN : status === 'off' ? ICON_OFF : '';
+            var glyph = status === 'main' ? ICON_MAIN : '';
             days += '<button type="button" class="day' + state + todayClass + pickedClass + (locked ? ' is-locked' : '') + '" data-date="' + key + '"' + (locked ? ' disabled' : '') + '>' +
                 '<span class="day-num">' + day + '</span>' +
                 '<span class="day-glyph">' + glyph + '</span>' +

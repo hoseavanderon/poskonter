@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=7">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=8">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <div class="stage" aria-hidden="true">
@@ -124,6 +124,6 @@
             marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}?v=7"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=8"></script>
 </body>
 </html>
