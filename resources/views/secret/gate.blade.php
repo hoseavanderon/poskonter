@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#000000">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=13">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=14">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <main class="shell">
@@ -94,21 +94,27 @@
                     <div class="chart" id="streakChart"></div>
                     <p class="chart-caption" id="chartCaption">Belum ada hari tercatat.</p>
                 </article>
-                <article class="report-card">
-                    <p class="kicker">Bulan ini</p>
-                    <h2 id="reportMonth">—</h2>
-                    <div class="report-stats">
-                        <div class="stat stat-main"><strong id="monthMain">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span></div>
-                        <div class="stat stat-off"><strong id="monthOff">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span></div>
-                    </div>
-                </article>
-                <article class="report-card">
-                    <p class="kicker">Tahun ini</p>
-                    <h2 id="reportYear">—</h2>
-                    <div class="report-stats">
-                        <div class="stat stat-main"><strong id="yearMain">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>Main</span></div>
-                        <div class="stat stat-off"><strong id="yearOff">0</strong><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>Tidak main</span></div>
-                    </div>
+                <article class="report-card summary-card">
+                    <section class="summary-row">
+                        <div>
+                            <p class="kicker">Bulan ini</p>
+                            <h2 id="reportMonth">—</h2>
+                        </div>
+                        <div class="summary-metrics">
+                            <div class="metric metric-main"><strong id="monthMain">0</strong><span>Main</span></div>
+                            <div class="metric metric-off"><strong id="monthOff">0</strong><span>Tidak main</span></div>
+                        </div>
+                    </section>
+                    <section class="summary-row">
+                        <div>
+                            <p class="kicker">Tahun ini</p>
+                            <h2 id="reportYear">—</h2>
+                        </div>
+                        <div class="summary-metrics">
+                            <div class="metric metric-main"><strong id="yearMain">0</strong><span>Main</span></div>
+                            <div class="metric metric-off"><strong id="yearOff">0</strong><span>Tidak main</span></div>
+                        </div>
+                    </section>
                 </article>
             </div>
         </section>

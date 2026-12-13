@@ -273,7 +273,7 @@
             z-index: 80;
             width: 268px;
             max-width: calc(100vw - 24px);
-            pointer-events: none;
+            pointer-events: auto;
             background: var(--surface);
             color: var(--pos-text);
             border: 1px solid var(--border-hairline);
@@ -360,10 +360,38 @@
         .pos-product-hover-variants p {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             gap: 12px;
             margin: 4px 0 0;
             font-size: 12px;
             color: var(--pos-text-secondary);
+        }
+
+        .pos-product-hover-stock {
+            cursor: text;
+            border-bottom: 1px dashed transparent;
+        }
+
+        .pos-product-hover-stock:hover {
+            border-bottom-color: var(--pos-text-muted);
+        }
+
+        .pos-product-hover-stock-input {
+            width: 72px;
+            border: 0;
+            border-bottom: 1px solid var(--accent);
+            background: transparent;
+            color: var(--pos-text);
+            font: inherit;
+            font-weight: 600;
+            text-align: right;
+            outline: none;
+        }
+
+        .pos-product-hover-stock-input::-webkit-outer-spin-button,
+        .pos-product-hover-stock-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         .pos-input {
@@ -3105,6 +3133,17 @@
             color: #34C759 !important;
         }
 
+        .pos-cb-lebih[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        .pos-cb-lebih[type="number"]::-webkit-outer-spin-button,
+        .pos-cb-lebih[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
         html.dark .pos-modal-closebook .pos-cb-amount-debt,
         html.dark .pos-modal-closebook .pos-cb-title-tarik {
             color: #F0716A !important;
@@ -3786,8 +3825,9 @@
                                 <!-- LEBIH INPUT -->
                                 <div class="flex justify-between items-center">
                                     <span>Lebih</span>
-                                    <input type="text" placeholder="0" x-on:input="formatLebihInput($event)"
-                                        class="w-20 bg-transparent border-0 border-b border-gray-600 text-right focus:border-blue-400 focus:outline-none focus:ring-0">
+                                    <input :type="lebihAsNumber ? 'number' : 'text'" inputmode="numeric"
+                                        min="0" step="1" placeholder="0" x-on:input="formatLebihInput($event)"
+                                        class="pos-cb-lebih w-20 bg-transparent border-0 border-b border-gray-600 text-right focus:border-blue-400 focus:outline-none focus:ring-0">
                                 </div>
 
                                 <!-- GRAND TOTAL AKHIR -->
@@ -3936,7 +3976,7 @@
 
                         <div id="productScrollArea" class="relative flex-1 min-h-0 overflow-y-auto pr-1"
                             @pointermove="trackProductHover($event)"
-                            @pointerleave="hideProductHover(true)"
+                            @pointerleave="hideProductHover()"
                             @scroll.passive="syncProductHover()">
                             <div class="grid grid-cols-2 xl:grid-cols-3 gap-2.5"
                                 x-show="!transitioning && !isCategoryLoading">
@@ -4010,7 +4050,10 @@
                     <template x-teleport="body">
                         <div x-show="hoverProduct" x-cloak
                             class="pos-product-hover" :class="{ 'is-touch': hoverFromTouch }"
-                            :style="{ top: hoverTop, left: hoverLeft }">
+                            :style="{ top: hoverTop, left: hoverLeft }"
+                            @pointerenter="keepProductHover()"
+                            @pointermove="trackHoverPanel($event)"
+                            @pointerleave="hideProductHover()">
                             <p class="pos-product-hover-kicker">Detail barang</p>
                             <p class="pos-product-hover-name" x-text="hoverProduct?.name"></p>
                             <p class="pos-product-hover-meta"
@@ -4031,7 +4074,19 @@
                             </div>
                             <div class="pos-product-hover-row">
                                 <span>Stok</span>
-                                <strong x-text="(hoverProduct ? displayStock(hoverProduct) : 0) + ' pcs'"></strong>
+                                <template x-if="stockEditId && (hoverProduct?.attribute_values?.length || 0) === 1 && String(stockEditId) === String(hoverProduct.attribute_values[0].id)">
+                                    <input class="pos-product-hover-stock-input" type="number" inputmode="numeric"
+                                        min="0" step="1" x-model="stockEditValue"
+                                        @keydown.enter.prevent="saveStockEdit()"
+                                        @keydown.escape.prevent="cancelStockEdit()"
+                                        @blur="saveStockEdit()">
+                                </template>
+                                <template x-if="!(stockEditId && (hoverProduct?.attribute_values?.length || 0) === 1)">
+                                    <strong :class="{ 'pos-product-hover-stock': (hoverProduct?.attribute_values?.length || 0) === 1 }"
+                                        :title="(hoverProduct?.attribute_values?.length || 0) === 1 ? 'Klik dua kali untuk ubah stok' : ''"
+                                        @dblclick.prevent="beginSingleStockEdit()"
+                                        x-text="(hoverProduct?.stock ?? 0) + ' pcs'"></strong>
+                                </template>
                             </div>
                             <div class="pos-product-hover-row" x-show="Number(hoverProduct?.minimal_stok || 0) > 0">
                                 <span>Stok minimum</span>
@@ -4043,7 +4098,19 @@
                                 <template x-for="opt in hoverProduct?.attribute_values || []" :key="opt.id">
                                     <p>
                                         <span x-text="opt.attribute_value"></span>
-                                        <span x-text="opt.stok + ' pcs'"></span>
+                                        <template x-if="String(stockEditId) === String(opt.id)">
+                                            <input class="pos-product-hover-stock-input" type="number" inputmode="numeric"
+                                                min="0" step="1" x-model="stockEditValue"
+                                                @keydown.enter.prevent="saveStockEdit()"
+                                                @keydown.escape.prevent="cancelStockEdit()"
+                                                @blur="saveStockEdit()">
+                                        </template>
+                                        <template x-if="String(stockEditId) !== String(opt.id)">
+                                            <span class="pos-product-hover-stock"
+                                                title="Klik dua kali untuk ubah stok"
+                                                @dblclick.prevent="beginStockEdit(opt.id)"
+                                                x-text="opt.stok + ' pcs'"></span>
+                                        </template>
                                     </p>
                                 </template>
                             </div>
@@ -6171,6 +6238,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 products: [],
                 hoverProduct: null,
                 hoverFromTouch: false,
+                stockEditId: null,
+                stockEditValue: '',
+                stockSaving: false,
                 hoverTop: '0px',
                 hoverLeft: '0px',
                 _hoverTimer: null,
@@ -6216,6 +6286,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 showCloseBookModal: false,
                 closeBookData: null,
                 lebih: 0,
+                lebihAsNumber: window.matchMedia('(max-width: 768px)').matches,
                 copied: false,
                 searchQuery: '',
                 customerSearch: "",
@@ -6232,6 +6303,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 // ======== INIT UTAMA ========
                 async init() {
+                    const lebihMq = window.matchMedia('(max-width: 768px)');
+                    const syncLebihInput = () => { this.lebihAsNumber = lebihMq.matches; };
+                    syncLebihInput();
+                    lebihMq.addEventListener('change', syncLebihInput);
                     this.bindPosSegPill();
                     if (!this._productSelectGuard) {
                         this._productSelectGuard = () => {
@@ -6912,18 +6987,34 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.hoverLeft = Math.round(left) + 'px';
                 },
 
+                keepProductHover() {
+                    clearTimeout(this._hoverTimer);
+                },
+
+                trackHoverPanel(event) {
+                    if (event.pointerType === 'touch') return;
+                    this._hoverX = event.clientX;
+                    this._hoverY = event.clientY;
+                    this.keepProductHover();
+                },
+
                 scheduleHideProductHover() {
+                    if (this.stockEditId || this.stockSaving) return;
                     clearTimeout(this._hoverTimer);
                     this._hoverTimer = setTimeout(() => {
+                        if (this.stockEditId || this.stockSaving) return;
                         const card = this._hoverCard;
                         if (card && card.isConnected && card.matches(':hover')) return;
+                        const panel = document.querySelector('.pos-product-hover');
+                        if (panel && panel.matches(':hover')) return;
                         this.hoverProduct = null;
                         this._hoverCard = null;
-                    }, 60);
+                    }, 220);
                 },
 
                 hideProductHover(immediate = false) {
                     if (this.hoverFromTouch) return;
+                    if (this.stockEditId || this.stockSaving) return;
                     if (!immediate) {
                         this.scheduleHideProductHover();
                         return;
@@ -6931,6 +7022,113 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     clearTimeout(this._hoverTimer);
                     this.hoverProduct = null;
                     this._hoverCard = null;
+                },
+
+                beginSingleStockEdit() {
+                    const values = this.hoverProduct?.attribute_values || [];
+                    if (values.length !== 1) return;
+                    this.beginStockEdit(values[0].id);
+                },
+
+                beginStockEdit(attributeId) {
+                    const product = this.hoverProduct;
+                    if (!product) return;
+                    const opt = (product.attribute_values || []).find(v => String(v.id) === String(attributeId));
+                    if (!opt) return;
+                    clearTimeout(this._hoverTimer);
+                    this.stockEditId = opt.id;
+                    this.stockEditValue = String(opt.stok ?? 0);
+                    this.$nextTick(() => {
+                        const input = document.querySelector('.pos-product-hover-stock-input');
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                cancelStockEdit() {
+                    this.stockEditId = null;
+                    this.stockEditValue = '';
+                },
+
+                reservedStock(product, attributeId) {
+                    return this.cart.reduce((sum, item) => {
+                        if (String(item.id) !== String(product.id)) return sum;
+                        if (item.variant_id && String(item.variant_id) !== String(attributeId)) return sum;
+                        return sum + Number(item.qty || 0);
+                    }, 0);
+                },
+
+                async saveStockEdit() {
+                    if (!this.stockEditId || this.stockSaving) return;
+                    const product = this.products.find(p => this.hoverProduct && String(p.id) === String(this.hoverProduct.id));
+                    const opt = product && (product.attribute_values || []).find(v => String(v.id) === String(this.stockEditId));
+                    if (!product || !opt) {
+                        this.cancelStockEdit();
+                        return;
+                    }
+
+                    const raw = String(this.stockEditValue ?? '').replace(/\D/g, '');
+                    if (raw === '') {
+                        this.toastMsg = 'Isi jumlah stok.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+
+                    const next = Number(raw);
+                    if (next === Number(opt.stok)) {
+                        this.cancelStockEdit();
+                        return;
+                    }
+
+                    const reserved = this.reservedStock(product, opt.id);
+                    if (next < reserved) {
+                        this.toastMsg = `Stok tidak boleh lebih kecil dari ${reserved} pcs yang sudah di keranjang.`;
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+
+                    this.stockSaving = true;
+                    try {
+                        const res = await fetch("{{ route('pos.stock') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify({
+                                product_id: product.id,
+                                attribute_value_id: opt.id,
+                                stok: next,
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.toastMsg = data.message || 'Stok gagal diubah.';
+                            this.showToast = true;
+                            setTimeout(() => this.showToast = false, 2500);
+                            return;
+                        }
+
+                        opt.stok = Number(data.stok);
+                        product.stock = Number(data.stock);
+                        if (this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
+                            this.hoverProduct = product;
+                        }
+                        this.cancelStockEdit();
+                        this.toastMsg = 'Stok diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2000);
+                    } catch (e) {
+                        this.toastMsg = 'Stok gagal diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                    } finally {
+                        this.stockSaving = false;
+                    }
                 },
 
                 syncProductHover() {
@@ -6944,8 +7142,13 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         this._hoverCard = null;
                         return;
                     }
+                    if (this.stockEditId || this.stockSaving) return;
                     if (this._hoverX == null || this._hoverY == null) return;
                     const el = document.elementFromPoint(this._hoverX, this._hoverY);
+                    if (el && el.closest && el.closest('.pos-product-hover')) {
+                        if (this._hoverCard) this.placeProductHover(this._hoverCard);
+                        return;
+                    }
                     const card = el && el.closest ? el.closest('.pos-product-card') : null;
                     const root = document.getElementById('productScrollArea');
                     if (!card || !root || !root.contains(card)) {
@@ -8120,10 +8323,14 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 formatLebihInput(event) {
-                    let raw = event.target.value.replace(/\D/g, "");
-                    if (!raw) raw = "0";
+                    let raw = String(event.target.value).replace(/\D/g, "");
+                    this.lebih = raw ? Number(raw) : 0;
 
-                    this.lebih = Number(raw) || 0;
+                    if (event.target.type === 'number') {
+                        event.target.value = raw;
+                        return;
+                    }
+
                     event.target.value = this.lebih.toLocaleString("id-ID");
                 },
                 async copyCloseBook() {

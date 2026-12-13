@@ -54,6 +54,7 @@ Route::middleware([
     Route::get('/pos/load-more', [PosController::class, 'loadMoreProducts'])->name('pos.loadMore');
     Route::get('/pos/find-product', [PosController::class, 'findProductByBarcode'])->name('pos.findProduct');
     Route::get('/pos/search-products', [PosController::class, 'searchProducts'])->name('pos.searchProducts');
+    Route::post('/pos/stock', [PosController::class, 'updateStock'])->name('pos.stock');
 
 
 
@@ -64,6 +65,7 @@ Route::middleware([
     Route::get('/riwayat/data', [RiwayatController::class, 'getData'])->name('riwayat.data');
     Route::get('/riwayat/years', [RiwayatController::class, 'getAvailableYears'])->name('riwayat.years');
     Route::get('/riwayat/data-range', [RiwayatController::class, 'getDataRange']);
+    Route::get('/riwayat/harian', [RiwayatController::class, 'getDailySummaries'])->name('riwayat.harian');
     Route::delete('/riwayat/transaction/{id}', [RiwayatController::class, 'deleteTransaction']);
     // ===================================================
     // 📘 PEMBUKUAN

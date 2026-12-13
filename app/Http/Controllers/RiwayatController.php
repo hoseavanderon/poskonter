@@ -326,6 +326,42 @@ class RiwayatController extends Controller
         ];
     }
 
+    public function getDailySummaries(Request $request)
+    {
+        $from = Carbon::parse($request->query('from'))->startOfDay();
+        $to = Carbon::parse($request->query('to'))->startOfDay();
+
+        if ($to->lt($from)) {
+            return response()->json(['message' => 'Rentang tanggal tidak valid.'], 422);
+        }
+
+        if ($from->diffInDays($to) > 92) {
+            return response()->json(['message' => 'Rentang tanggal terlalu panjang.'], 422);
+        }
+
+        $days = [];
+        for ($date = $to->copy(); $date->gte($from); $date->subDay()) {
+            $data = $this->fetchDataByDate($date->format('Y-m-d'));
+            if ($data['empty']) {
+                continue;
+            }
+
+            $days[] = [
+                'date' => $date->format('Y-m-d'),
+                'barangTotal' => $data['barangTotal'],
+                'digitalPerApp' => $data['digitalPerApp'],
+                'utangList' => $data['utangList'],
+                'pembayaranUtang' => $data['pembayaranUtang'],
+                'totalPembayaranUtang' => $data['totalPembayaranUtang'],
+                'tfTarikByApp' => $data['tfTarikByApp'],
+                'totalTransfer' => $data['totalTransfer'],
+                'totalTarik' => $data['totalTarik'],
+            ];
+        }
+
+        return response()->json(['days' => $days]);
+    }
+
     public function getDataRange(Request $request)
     {
         $from = $request->query('from');

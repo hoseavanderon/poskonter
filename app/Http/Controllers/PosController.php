@@ -854,6 +854,63 @@ class PosController extends Controller
         return $clean === '' ? 0 : (int) $clean;
     }
 
+    public function updateStock(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'attribute_value_id' => ['required', 'integer'],
+            'stok' => ['required', 'integer', 'min:0', 'max:999999'],
+        ], [
+            'stok.required' => 'Isi jumlah stok.',
+            'stok.integer' => 'Stok harus berupa angka.',
+            'stok.min' => 'Stok tidak boleh kurang dari 0.',
+        ]);
+
+        $outletId = Auth::user()->outlet_id;
+        $product = Product::query()
+            ->where('id', $data['product_id'])
+            ->where('outlet_id', $outletId)
+            ->first();
+
+        if (!$product) {
+            return response()->json(['message' => 'Barang tidak ditemukan.'], 404);
+        }
+
+        $variant = \App\Models\ProductAttributeValue::query()
+            ->where('id', $data['attribute_value_id'])
+            ->where('product_id', $product->id)
+            ->first();
+
+        if (!$variant) {
+            return response()->json(['message' => 'Stok barang tidak ditemukan.'], 404);
+        }
+
+        $before = (int) $variant->stok;
+        $after = (int) $data['stok'];
+
+        if ($before !== $after) {
+            DB::transaction(function () use ($variant, $product, $before, $after, $outletId) {
+                $variant->update(['stok' => $after]);
+                $delta = $after - $before;
+                \App\Models\InventoryHistory::create([
+                    'product_id' => $product->id,
+                    'product_attribute_value_id' => $variant->id,
+                    'type' => $delta > 0 ? 'IN' : 'OUT',
+                    'pcs' => abs($delta),
+                    'keterangan' => 'Penyesuaian stok dari kasir',
+                    'outlet_id' => $outletId,
+                ]);
+            });
+        }
+
+        $stock = (int) $product->attributeValues()->sum('stok');
+
+        return response()->json([
+            'stok' => $after,
+            'stock' => $stock,
+        ]);
+    }
+
     private function presentProduct(Product $product): array
     {
         return [
