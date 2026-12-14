@@ -819,13 +819,13 @@
         .hist-day-list {
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 14px;
         }
 
         .hist-day-row {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 10px;
+            gap: 8px;
             align-items: start;
         }
 
@@ -833,28 +833,318 @@
             margin: 0;
             font-size: 22px;
             font-weight: 650;
-            line-height: 1.2;
+            line-height: 1.15;
             color: var(--text-primary);
         }
 
         .hist-day-month {
-            margin: 4px 0 0;
-            font-size: 14px;
+            margin: 3px 0 0;
+            font-size: 13px;
             color: var(--text-secondary);
         }
 
         .hist-day-card {
             width: 100%;
+            padding: 14px;
+        }
+
+        .hist-day-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .hist-day-kicker {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .hist-day-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hist-day-open {
+            height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(0, 122, 255, 0.10);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        .hist-day-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .hist-day-stat {
+            min-width: 0;
+            padding: 10px 6px 9px;
+            border-radius: 14px;
+            background: #F2F2F7;
+            text-align: center;
+        }
+
+        html.dark .hist-day-stat {
+            background: #2C2C2E;
+        }
+
+        .hist-day-stat-label {
+            display: block;
+            font-size: 11px;
+            line-height: 1.25;
+            color: var(--text-muted);
+        }
+
+        .hist-day-stat-value {
+            display: block;
+            margin-top: 4px;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--text-primary);
+            overflow-wrap: anywhere;
+        }
+
+        .hist-day-stat.is-accent .hist-day-stat-value {
+            color: var(--accent);
+            font-size: 15px;
+        }
+
+        .hist-day-block {
+            margin-top: 12px;
+        }
+
+        .hist-day-label {
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--text-primary);
+        }
+
+        .hist-day-cats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .hist-day-cat {
+            min-width: 74px;
+            padding: 7px 10px 6px;
+            border-radius: 12px;
+            background: #FFFFFF;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        html.dark .hist-day-cat {
+            background: #2C2C2E;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .hist-day-cat strong {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-primary);
+        }
+
+        .hist-day-cat span {
+            display: block;
+            margin-top: 2px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .hist-day-apps {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .hist-day-app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+            padding: 10px 6px 9px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            border-radius: 16px;
+            background: #FFFFFF;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        html.dark .hist-day-app {
+            background: #2C2C2E;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .hist-day-app.is-on {
+            border-color: rgba(0, 122, 255, 0.35);
+            background: rgba(0, 122, 255, 0.08);
+        }
+
+        .hist-day-app-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            object-fit: cover;
+            background: #F2F2F7;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .hist-day-app-fallback {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #F2F2F7;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        html.dark .hist-day-app-logo,
+        html.dark .hist-day-app-fallback {
+            background: #1C1C1E;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .hist-day-app-name {
+            margin: 6px 0 0;
+            max-width: 100%;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .hist-day-app-meta {
+            margin: 2px 0 0;
+            max-width: 100%;
+            font-size: 11px;
+            line-height: 1.25;
+            color: var(--text-muted);
+        }
+
+        .hist-day-app-meta b {
+            color: var(--accent);
+            font-weight: 650;
+        }
+
+        .hist-day-link {
+            margin-top: 10px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        .hist-day-detail {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 14px;
+            background: #F2F2F7;
+        }
+
+        html.dark .hist-day-detail {
+            background: #2C2C2E;
+        }
+
+        .hist-day-detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 2px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        html.dark .hist-day-detail-row {
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .hist-day-detail-row:last-child {
+            border-bottom: 0;
+        }
+
+        .hist-day-detail-name {
+            min-width: 0;
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--text-primary);
+        }
+
+        .hist-day-detail-sub {
+            display: block;
+            margin-top: 1px;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .hist-day-detail-amt {
+            flex: 0 0 auto;
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--accent);
+        }
+
+        .hist-day-empty-note {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        @media (min-width: 640px) {
+            .hist-day-apps {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .hist-day-stat-value {
+                font-size: 20px;
+            }
+
+            .hist-day-stat.is-accent .hist-day-stat-value {
+                font-size: 16px;
+            }
         }
 
         @media (min-width: 768px) {
             .hist-day-row {
-                grid-template-columns: 168px minmax(0, 380px);
-                gap: 22px;
+                grid-template-columns: 118px minmax(0, 760px);
+                gap: 16px;
             }
 
             .hist-day-date {
-                padding-top: 8px;
+                padding-top: 6px;
+            }
+
+            .hist-day-card {
+                padding: 16px;
             }
         }
     </style>
@@ -917,7 +1207,7 @@
         </div>
 
         <!-- DATE SLIDER -->
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-4 smooth-scroll">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-4 smooth-scroll" x-show="activeTab !== 'harian'">
             <template x-for="day in days" :key="day">
                 <button @click="selectedDate = day; fetchData();"
                     class="hist-chip transition-all duration-300 ease-out"
@@ -1448,140 +1738,131 @@
                     <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-day-list">
                         <template x-for="day in dailySummaries" :key="day.date">
                             <article class="hist-day-row">
-                                <div>
+                                <button type="button" class="text-left" @click="openDayInHistory(day.date, day.jumlah_transaksi > 0 ? 'produk' : 'digital')">
                                     <p class="hist-day-date" x-text="dayNumber(day.date)"></p>
                                     <p class="hist-day-month" x-text="dayMonthYear(day.date)"></p>
-                                </div>
+                                </button>
 
-                                <div class="hist-card hist-day-card p-6 text-[15px] space-y-6 leading-normal">
-                                    <div class="flex justify-between items-center mb-1">
-                                        <div>
-                                            <p class="text-[12px] uppercase tracking-wider hist-muted">Ringkasan Transaksi</p>
-                                            <h2 class="text-[20px] font-semibold hist-title mt-1" x-text="formatIsoTanggal(day.date)"></h2>
+                                <div class="hist-card hist-day-card">
+                                    <div class="hist-day-head">
+                                        <p class="hist-day-kicker">Riwayat barang</p>
+                                        <div class="hist-day-actions">
+                                            <button type="button" class="hist-day-open"
+                                                @click="openDayInHistory(day.date, 'produk')">Buka</button>
+                                            <button type="button" @click="copyDaySummary(day)"
+                                                class="hist-copy-btn"
+                                                :class="{ 'is-done': copiedDate === day.date }"
+                                                :disabled="copiedDate === day.date"
+                                                :aria-label="copiedDate === day.date ? 'Disalin' : 'Salin rincian'">
+                                                <svg class="hist-copy-ico is-clip" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                </svg>
+                                                <svg class="hist-copy-ico is-check" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </button>
                                         </div>
-                                        <button type="button" @click="copyDaySummary(day)"
-                                            class="hist-copy-btn"
-                                            :class="{ 'is-done': copiedDate === day.date }"
-                                            :disabled="copiedDate === day.date"
-                                            :aria-label="copiedDate === day.date ? 'Disalin' : 'Salin rincian'">
-                                            <svg class="hist-copy-ico is-clip" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                            </svg>
-                                            <svg class="hist-copy-ico is-check" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </button>
                                     </div>
 
-                                    <hr class="hist-divider">
-
-                                    <div class="space-y-2">
-                                        <div class="flex justify-between">
-                                            <span class="hist-secondary">Barang</span>
-                                            <span class="font-semibold hist-accent" x-text="formatCurrency(day.barangTotal)"></span>
+                                    <div class="hist-day-stats">
+                                        <div class="hist-day-stat is-accent">
+                                            <span class="hist-day-stat-label">Total Penjualan</span>
+                                            <span class="hist-day-stat-value" x-text="formatCurrency(day.total_penjualan)"></span>
                                         </div>
-                                        <template x-for="d in day.digitalPerApp" :key="day.date + '-' + d.name">
-                                            <div class="flex justify-between">
-                                                <span class="hist-secondary" x-text="d.name"></span>
-                                                <span class="font-semibold hist-accent" x-text="formatCurrency(d.total)"></span>
+                                        <div class="hist-day-stat">
+                                            <span class="hist-day-stat-label">Jumlah Transaksi</span>
+                                            <span class="hist-day-stat-value" x-text="day.jumlah_transaksi"></span>
+                                        </div>
+                                        <div class="hist-day-stat">
+                                            <span class="hist-day-stat-label">Produk Terjual</span>
+                                            <span class="hist-day-stat-value" x-text="day.total_produk_terjual"></span>
+                                        </div>
+                                    </div>
+
+                                    <template x-if="day.categories.length > 0">
+                                        <div class="hist-day-block">
+                                            <p class="hist-day-label">Kategori Terjual:</p>
+                                            <div class="hist-day-cats">
+                                                <template x-for="cat in day.categories" :key="day.date + '-' + cat.name">
+                                                    <div class="hist-day-cat">
+                                                        <strong x-text="cat.name"></strong>
+                                                        <span x-text="'(' + cat.pcs + ' pcs)'"></span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <button type="button" class="hist-day-link"
+                                        x-show="day.jumlah_transaksi > 0"
+                                        @click="toggleDayBarang(day.date)"
+                                        x-text="isDayBarangOpen(day.date) ? 'Tutup transaksi barang' : 'Lihat transaksi barang'"></button>
+
+                                    <div class="hist-day-detail" x-show="isDayBarangOpen(day.date)">
+                                        <p class="hist-day-empty-note" x-show="dayDetailLoading === day.date">Memuat transaksi...</p>
+                                        <template x-if="dayDetailLoading !== day.date && dayProductRows(day.date).length === 0">
+                                            <p class="hist-day-empty-note">Tidak ada transaksi barang.</p>
+                                        </template>
+                                        <template x-for="row in dayProductRows(day.date)" :key="day.date + '-p-' + row.key">
+                                            <div class="hist-day-detail-row">
+                                                <div class="hist-day-detail-name">
+                                                    <span x-text="row.name"></span>
+                                                    <span class="hist-day-detail-sub" x-text="row.meta"></span>
+                                                </div>
+                                                <span class="hist-day-detail-amt" x-text="formatCurrency(row.amount)"></span>
                                             </div>
                                         </template>
                                     </div>
 
-                                    <hr class="hist-divider">
-
-                                    <div class="flex justify-between pt-1">
-                                        <span class="hist-secondary">Subtotal ( Belum Lunas )</span>
-                                        <span class="font-semibold hist-title" x-text="formatCurrency(daySubtotal(day))"></span>
-                                    </div>
-
-                                    <template x-if="day.utangList.length > 0">
-                                        <div class="hist-inset p-4 space-y-2">
-                                            <p class="uppercase text-[12px] hist-muted font-semibold">Utang : </p>
-                                            <template x-for="u in day.utangList" :key="day.date + '-' + u.name">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-title" x-text="u.name"></span>
-                                                    <span class="hist-debt font-semibold"
-                                                        x-text="'(' + formatCurrency(u.subtotal) + ')'"></span>
-                                                </div>
-                                            </template>
+                                    <template x-if="day.apps.length > 0">
+                                        <div class="hist-day-block">
+                                            <div class="hist-day-head">
+                                                <p class="hist-day-label" style="margin:0">Produk Digital</p>
+                                                <button type="button" class="hist-day-open"
+                                                    @click="openDayInHistory(day.date, 'digital')">Buka</button>
+                                            </div>
+                                            <p class="hist-day-empty-note" style="margin-bottom:8px">Ketuk aplikasi untuk melihat transaksinya.</p>
+                                            <div class="hist-day-apps">
+                                                <template x-for="app in day.apps" :key="day.date + '-app-' + app.id">
+                                                    <button type="button" class="hist-day-app"
+                                                        :class="{ 'is-on': isDayAppOpen(day.date, app.id) }"
+                                                        @click="toggleDayApp(day.date, app)">
+                                                        <img class="hist-day-app-logo" x-show="appLogo(app.logo) && app.logoOk !== false"
+                                                            :src="appLogo(app.logo)" alt=""
+                                                            @error="app.logoOk = false">
+                                                        <span class="hist-day-app-fallback"
+                                                            x-show="!appLogo(app.logo) || app.logoOk === false"
+                                                            x-text="(app.name || '?').charAt(0)"></span>
+                                                        <p class="hist-day-app-name" x-text="app.name"></p>
+                                                        <p class="hist-day-app-meta">
+                                                            <b x-text="formatCurrency(app.total)"></b>
+                                                            <span x-text="' · ' + app.count + ' trx'"></span>
+                                                        </p>
+                                                    </button>
+                                                </template>
+                                            </div>
                                         </div>
                                     </template>
 
-                                    <template x-if="day.pembayaranUtang.length > 0">
-                                        <div class="hist-inset p-4 space-y-2">
-                                            <p class="uppercase text-[12px] hist-muted font-semibold">Bayar Utang : </p>
-                                            <template x-for="(u, index) in day.pembayaranUtang" :key="day.date + '-' + u.name + '-' + index">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-pay" x-text="u.name"></span>
-                                                    <span class="hist-pay font-semibold" x-text="formatCurrency(u.subtotal)"></span>
+                                    <div class="hist-day-detail" x-show="openDayDate === day.date && openDayAppId">
+                                        <p class="hist-day-label" x-text="openDayAppName"></p>
+                                        <p class="hist-day-empty-note" x-show="dayDetailLoading === day.date">Memuat transaksi...</p>
+                                        <template x-if="dayDetailLoading !== day.date && dayAppRows(day.date, openDayAppName).length === 0">
+                                            <p class="hist-day-empty-note">Tidak ada transaksi untuk aplikasi ini.</p>
+                                        </template>
+                                        <template x-for="row in dayAppRows(day.date, openDayAppName)" :key="day.date + '-d-' + row.key">
+                                            <div class="hist-day-detail-row">
+                                                <div class="hist-day-detail-name">
+                                                    <span x-text="row.name"></span>
+                                                    <span class="hist-day-detail-sub" x-text="row.meta"></span>
                                                 </div>
-                                            </template>
-                                        </div>
-                                    </template>
-
-                                    <div class="hist-inset px-4 py-3 flex justify-between font-semibold hist-title">
-                                        <span>Total Penjualan</span>
-                                        <span x-text="formatCurrency(dayTotalPenjualan(day))"></span>
+                                                <span class="hist-day-detail-amt" x-text="formatCurrency(row.amount)"></span>
+                                            </div>
+                                        </template>
                                     </div>
-
-                                    <div>
-                                        <p class="uppercase text-[12px] hist-muted font-semibold mb-2">Transfer</p>
-                                        <div class="space-y-2">
-                                            <template x-if="day.tfTarikByApp[7]?.tf > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-secondary">Brilink TF</span>
-                                                    <span class="hist-accent" x-text="formatCurrency(day.tfTarikByApp[7]?.tf)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[7]?.tarik > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-debt">Brilink Tarik</span>
-                                                    <span class="hist-debt" x-text="formatCurrency(day.tfTarikByApp[7]?.tarik)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[6]?.tf > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-secondary">Seabank TF</span>
-                                                    <span class="hist-accent" x-text="formatCurrency(day.tfTarikByApp[6]?.tf)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[9]?.tf > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-secondary">MyBCA TF</span>
-                                                    <span class="hist-accent" x-text="formatCurrency(day.tfTarikByApp[9]?.tf)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[9]?.tarik > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-debt">MyBCA Tarik</span>
-                                                    <span class="hist-debt" x-text="formatCurrency(day.tfTarikByApp[9]?.tarik)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[10]?.tf > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-secondary">SHP Pay TF</span>
-                                                    <span class="hist-accent" x-text="formatCurrency(day.tfTarikByApp[10]?.tf)"></span>
-                                                </div>
-                                            </template>
-                                            <template x-if="day.tfTarikByApp[12]?.tf > 0">
-                                                <div class="flex justify-between">
-                                                    <span class="hist-secondary">ShopeePay TF</span>
-                                                    <span class="hist-accent" x-text="formatCurrency(day.tfTarikByApp[12]?.tf)"></span>
-                                                </div>
-                                            </template>
-                                        </div>
-                                    </div>
-
-                                    @if (Auth::user()->outlet_id == 3)
-                                        <div class="flex justify-between items-center font-semibold hist-title text-lg mt-4">
-                                            <span>Grand Total</span>
-                                            <span x-text="formatCurrency(dayGrandTotal(day))"></span>
-                                        </div>
-                                    @endif
                                 </div>
                             </article>
                         </template>
@@ -1632,6 +1913,12 @@
                 dailyLoading: false,
                 dailyError: '',
                 copiedDate: '',
+                openDayDate: '',
+                openDaySection: '',
+                openDayAppId: '',
+                openDayAppName: '',
+                dayDetailCache: {},
+                dayDetailLoading: '',
                 toastSuccess: false,
                 toastMessage: "",
                 isWaiting: true,
@@ -1843,11 +2130,16 @@
                         }
                         this.dailySummaries = (data.days || []).map(day => ({
                             ...day,
-                            digitalPerApp: day.digitalPerApp || [],
-                            utangList: day.utangList || [],
-                            pembayaranUtang: day.pembayaranUtang || [],
-                            tfTarikByApp: day.tfTarikByApp || {},
+                            total_penjualan: Number(day.total_penjualan || 0),
+                            jumlah_transaksi: Number(day.jumlah_transaksi || 0),
+                            total_produk_terjual: Number(day.total_produk_terjual || 0),
+                            categories: day.categories || [],
+                            apps: day.apps || [],
                         }));
+                        this.openDayDate = '';
+                        this.openDaySection = '';
+                        this.openDayAppId = '';
+                        this.openDayAppName = '';
                     } catch (error) {
                         this.dailySummaries = [];
                         this.dailyError = 'Ringkasan tanggal gagal dimuat.';
@@ -1874,52 +2166,124 @@
                     return this.formatTanggal(Number(day), month, year);
                 },
 
-                daySubtotal(day) {
-                    const digital = (day.digitalPerApp || []).reduce((sum, item) => sum + Number(item.total || 0), 0);
-                    return Number(day.barangTotal || 0) + digital;
+                appLogo(logo) {
+                    if (!logo) return '';
+                    if (String(logo).startsWith('http') || String(logo).startsWith('/')) return logo;
+                    return `/storage/${logo}`;
                 },
 
-                dayTotalPenjualan(day) {
-                    const utang = (day.utangList || []).reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
-                    return this.daySubtotal(day) - utang + Number(day.totalPembayaranUtang || 0);
+                isDayBarangOpen(date) {
+                    return this.openDayDate === date && this.openDaySection === 'barang';
                 },
 
-                dayGrandTotal(day) {
-                    if (this.outletId !== 3) return 0;
-                    const tf = Object.values(day.tfTarikByApp || {}).reduce((sum, item) => sum + Number(item.tf || 0), 0);
-                    const tarik = Object.values(day.tfTarikByApp || {}).reduce((sum, item) => sum + Number(item.tarik || 0), 0);
-                    return this.dayTotalPenjualan(day) + tf - tarik;
+                isDayAppOpen(date, appId) {
+                    return this.openDayDate === date && Number(this.openDayAppId) === Number(appId);
+                },
+
+                async ensureDayDetail(date) {
+                    if (this.dayDetailCache[date]) return this.dayDetailCache[date];
+                    this.dayDetailLoading = date;
+                    try {
+                        const res = await fetch(`/riwayat/data?tanggal=${date}`);
+                        const data = await res.json();
+                        this.dayDetailCache = { ...this.dayDetailCache, [date]: data || {} };
+                        return this.dayDetailCache[date];
+                    } catch (error) {
+                        this.dayDetailCache = { ...this.dayDetailCache, [date]: {} };
+                        return this.dayDetailCache[date];
+                    } finally {
+                        if (this.dayDetailLoading === date) this.dayDetailLoading = '';
+                    }
+                },
+
+                async toggleDayBarang(date) {
+                    if (this.isDayBarangOpen(date)) {
+                        this.openDayDate = '';
+                        this.openDaySection = '';
+                        return;
+                    }
+                    this.openDayDate = date;
+                    this.openDaySection = 'barang';
+                    this.openDayAppId = '';
+                    this.openDayAppName = '';
+                    await this.ensureDayDetail(date);
+                },
+
+                async toggleDayApp(date, app) {
+                    if (this.isDayAppOpen(date, app.id)) {
+                        this.openDayDate = '';
+                        this.openDayAppId = '';
+                        this.openDayAppName = '';
+                        return;
+                    }
+                    this.openDayDate = date;
+                    this.openDaySection = 'digital';
+                    this.openDayAppId = app.id;
+                    this.openDayAppName = app.name;
+                    await this.ensureDayDetail(date);
+                },
+
+                dayProductRows(date) {
+                    const transactions = this.dayDetailCache[date]?.productTransactions || [];
+                    const rows = [];
+                    transactions.forEach((trx, trxIndex) => {
+                        (trx.details || []).forEach((detail, detailIndex) => {
+                            rows.push({
+                                key: `${trx.transaction_id || trxIndex}-${detailIndex}`,
+                                name: detail.name,
+                                meta: `${detail.qty} pcs · ${this.formatPrettyDate(trx.datetime || trx.date)}`,
+                                amount: detail.amount,
+                            });
+                        });
+                    });
+                    return rows;
+                },
+
+                dayAppRows(date, appName) {
+                    const groups = this.dayDetailCache[date]?.digitalTransactions || {};
+                    const rows = [];
+                    Object.keys(groups).forEach((deviceName) => {
+                        const app = groups[deviceName]?.[appName];
+                        (app?.transactions || []).forEach((trx, index) => {
+                            rows.push({
+                                key: `${deviceName}-${index}-${trx.datetime || ''}`,
+                                name: trx.name,
+                                meta: `${deviceName} · ${trx.datetime || ''}`,
+                                amount: trx.amount,
+                            });
+                        });
+                    });
+                    return rows;
+                },
+
+                async openDayInHistory(date, tab) {
+                    this.setSelectedFromIso(date);
+                    this.isRangeActive = false;
+                    this.activeTab = tab;
+                    await this.fetchData();
+                    this.$nextTick(() => this.scrollActiveDateIntoView());
                 },
 
                 async copyDaySummary(day) {
                     const lines = [];
-                    lines.push(`Ringkasan Transaksi ${this.formatIsoTanggal(day.date)}`);
+                    lines.push(`Riwayat ${this.formatIsoTanggal(day.date)}`);
                     lines.push('');
-                    lines.push(`Barang : ${this.formatCurrency(day.barangTotal)}`);
-                    (day.digitalPerApp || []).forEach(item => {
-                        lines.push(`${item.name} : ${this.formatCurrency(item.total)}`);
-                    });
-                    lines.push('');
-                    lines.push(`Subtotal ( Belum Lunas ) : ${this.formatCurrency(this.daySubtotal(day))}`);
-                    lines.push('');
-                    if ((day.utangList || []).length > 0) {
-                        lines.push('Utang :');
-                        day.utangList.forEach(item => {
-                            lines.push(`- ${item.name} (${this.formatCurrency(item.subtotal)})`);
+                    lines.push(`Total Penjualan : ${this.formatCurrency(day.total_penjualan)}`);
+                    lines.push(`Jumlah Transaksi : ${day.jumlah_transaksi}`);
+                    lines.push(`Produk Terjual : ${day.total_produk_terjual}`);
+                    if ((day.categories || []).length > 0) {
+                        lines.push('');
+                        lines.push('Kategori Terjual:');
+                        day.categories.forEach(cat => {
+                            lines.push(`- ${cat.name} (${cat.pcs} pcs)`);
                         });
-                        lines.push('');
                     }
-                    if ((day.pembayaranUtang || []).length > 0) {
-                        lines.push('Bayar Utang :');
-                        day.pembayaranUtang.forEach(item => {
-                            lines.push(`+ ${item.name} (${this.formatCurrency(item.subtotal)})`);
+                    if ((day.apps || []).length > 0) {
+                        lines.push('');
+                        lines.push('Produk Digital:');
+                        day.apps.forEach(app => {
+                            lines.push(`- ${app.name} : ${this.formatCurrency(app.total)} · ${app.count} trx`);
                         });
-                        lines.push('');
-                    }
-                    lines.push(`Total Penjualan : ${this.formatCurrency(this.dayTotalPenjualan(day))}`);
-                    if (this.outletId == 3) {
-                        lines.push('');
-                        lines.push(`Grand Total : ${this.formatCurrency(this.dayGrandTotal(day))}`);
                     }
                     await navigator.clipboard.writeText(lines.join('\n'));
                     this.copiedDate = day.date;

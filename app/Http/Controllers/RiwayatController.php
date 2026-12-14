@@ -329,35 +329,93 @@ class RiwayatController extends Controller
     public function getDailySummaries(Request $request)
     {
         $from = Carbon::parse($request->query('from'))->startOfDay();
-        $to = Carbon::parse($request->query('to'))->startOfDay();
+        $to = Carbon::parse($request->query('to'))->endOfDay();
 
         if ($to->lt($from)) {
             return response()->json(['message' => 'Rentang tanggal tidak valid.'], 422);
         }
 
-        if ($from->diffInDays($to) > 92) {
+        if ($from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) > 92) {
             return response()->json(['message' => 'Rentang tanggal terlalu panjang.'], 422);
         }
 
-        $days = [];
-        for ($date = $to->copy(); $date->gte($from); $date->subDay()) {
-            $data = $this->fetchDataByDate($date->format('Y-m-d'));
-            if ($data['empty']) {
-                continue;
-            }
+        $outletId = Auth::user()->outlet_id;
 
-            $days[] = [
-                'date' => $date->format('Y-m-d'),
-                'barangTotal' => $data['barangTotal'],
-                'digitalPerApp' => $data['digitalPerApp'],
-                'utangList' => $data['utangList'],
-                'pembayaranUtang' => $data['pembayaranUtang'],
-                'totalPembayaranUtang' => $data['totalPembayaranUtang'],
-                'tfTarikByApp' => $data['tfTarikByApp'],
-                'totalTransfer' => $data['totalTransfer'],
-                'totalTarik' => $data['totalTarik'],
+        $productDays = DB::table('transactions')
+            ->where('outlet_id', $outletId)
+            ->whereNull('deleted_at')
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as jumlah_transaksi, SUM(subtotal) as total_penjualan')
+            ->groupBy('day')
+            ->get()
+            ->keyBy('day');
+
+        $qtyDays = DB::table('detail_transaction')
+            ->join('transactions', 'transactions.id', '=', 'detail_transaction.transaction_id')
+            ->where('transactions.outlet_id', $outletId)
+            ->whereNull('transactions.deleted_at')
+            ->whereBetween('transactions.created_at', [$from, $to])
+            ->selectRaw('DATE(transactions.created_at) as day, SUM(detail_transaction.qty) as total_produk_terjual')
+            ->groupBy('day')
+            ->get()
+            ->keyBy('day');
+
+        $categoryRows = DB::table('detail_transaction')
+            ->join('transactions', 'transactions.id', '=', 'detail_transaction.transaction_id')
+            ->leftJoin('products', 'products.id', '=', 'detail_transaction.product_id')
+            ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->where('transactions.outlet_id', $outletId)
+            ->whereNull('transactions.deleted_at')
+            ->whereBetween('transactions.created_at', [$from, $to])
+            ->selectRaw("DATE(transactions.created_at) as day, COALESCE(categories.name, 'Tanpa Kategori') as name, SUM(detail_transaction.qty) as pcs")
+            ->groupBy('day', 'name')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('day');
+
+        $appRows = DB::table('digital_transactions')
+            ->join('apps', 'apps.id', '=', 'digital_transactions.app_id')
+            ->where('digital_transactions.outlet_id', $outletId)
+            ->whereNull('digital_transactions.deleted_at')
+            ->whereBetween('digital_transactions.created_at', [$from, $to])
+            ->selectRaw('DATE(digital_transactions.created_at) as day, apps.id, apps.name, apps.logo, SUM(digital_transactions.subtotal) as total, COUNT(*) as count')
+            ->groupBy('day', 'apps.id', 'apps.name', 'apps.logo')
+            ->orderBy('apps.id')
+            ->get()
+            ->groupBy('day');
+
+        $dates = $productDays->keys()
+            ->merge($appRows->keys())
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $days = $dates->map(function ($day) use ($productDays, $qtyDays, $categoryRows, $appRows) {
+            $product = $productDays->get($day);
+            $qty = $qtyDays->get($day);
+
+            return [
+                'date' => $day,
+                'total_penjualan' => (int) ($product->total_penjualan ?? 0),
+                'jumlah_transaksi' => (int) ($product->jumlah_transaksi ?? 0),
+                'total_produk_terjual' => (int) ($qty->total_produk_terjual ?? 0),
+                'categories' => collect($categoryRows->get($day, []))->map(function ($row) {
+                    return [
+                        'name' => trim((string) $row->name),
+                        'pcs' => (int) $row->pcs,
+                    ];
+                })->values(),
+                'apps' => collect($appRows->get($day, []))->map(function ($row) {
+                    return [
+                        'id' => (int) $row->id,
+                        'name' => $row->name,
+                        'logo' => $row->logo,
+                        'total' => (int) $row->total,
+                        'count' => (int) $row->count,
+                    ];
+                })->values(),
             ];
-        }
+        })->values();
 
         return response()->json(['days' => $days]);
     }
