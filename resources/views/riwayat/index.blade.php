@@ -819,33 +819,100 @@
         .hist-day-list {
             display: flex;
             flex-direction: column;
-            gap: 14px;
-        }
-
-        .hist-day-row {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-            align-items: start;
-        }
-
-        .hist-day-date {
-            margin: 0;
-            font-size: 22px;
-            font-weight: 650;
-            line-height: 1.15;
-            color: var(--text-primary);
-        }
-
-        .hist-day-month {
-            margin: 3px 0 0;
-            font-size: 13px;
-            color: var(--text-secondary);
+            gap: 10px;
+            width: 100%;
+            max-width: 760px;
         }
 
         .hist-day-card {
             width: 100%;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .hist-day-toggle {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 48px minmax(0, 1fr) auto 16px;
+            gap: 12px;
+            align-items: center;
+            padding: 12px 14px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .hist-day-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F2F2F7;
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        html.dark .hist-day-badge {
+            background: #2C2C2E;
+        }
+
+        .hist-day-card.is-open .hist-day-badge {
+            background: rgba(0, 122, 255, 0.12);
+            color: var(--accent);
+        }
+
+        .hist-day-meta {
+            min-width: 0;
+        }
+
+        .hist-day-month {
+            display: block;
+            margin: 0;
+            font-size: 15px;
+            font-weight: 650;
+            line-height: 1.2;
+            color: var(--text-primary);
+        }
+
+        .hist-day-sub {
+            display: block;
+            margin-top: 3px;
+            font-size: 12px;
+            line-height: 1.3;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hist-day-sum {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        .hist-day-chevron {
+            width: 16px;
+            height: 16px;
+            color: var(--text-muted);
+            transition: transform 200ms ease;
+        }
+
+        .hist-day-chevron.is-open {
+            transform: rotate(180deg);
+        }
+
+        .hist-day-body {
             padding: 14px;
+            border-top: 1px solid var(--divider);
         }
 
         .hist-day-head {
@@ -1133,18 +1200,27 @@
             }
         }
 
-        @media (min-width: 768px) {
-            .hist-day-row {
-                grid-template-columns: 118px minmax(0, 760px);
-                gap: 16px;
+        @media (max-width: 520px) {
+            .hist-day-toggle {
+                grid-template-columns: 44px minmax(0, 1fr) 16px;
+                gap: 10px;
             }
 
-            .hist-day-date {
-                padding-top: 6px;
+            .hist-day-badge {
+                width: 44px;
+                height: 44px;
+                font-size: 16px;
             }
 
-            .hist-day-card {
-                padding: 16px;
+            .hist-day-sum {
+                grid-column: 2;
+                grid-row: 2;
+                margin-top: -6px;
+            }
+
+            .hist-day-chevron {
+                grid-column: 3;
+                grid-row: 1 / span 2;
             }
         }
     </style>
@@ -1737,13 +1813,23 @@
 
                     <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-day-list">
                         <template x-for="day in dailySummaries" :key="day.date">
-                            <article class="hist-day-row">
-                                <button type="button" class="text-left" @click="openDayInHistory(day.date, day.jumlah_transaksi > 0 ? 'produk' : 'digital')">
-                                    <p class="hist-day-date" x-text="dayNumber(day.date)"></p>
-                                    <p class="hist-day-month" x-text="dayMonthYear(day.date)"></p>
+                            <article class="hist-card hist-day-card" :class="{ 'is-open': isDayExpanded(day.date) }">
+                                <button type="button" class="hist-day-toggle" @click="toggleDay(day.date)"
+                                    :aria-expanded="isDayExpanded(day.date)">
+                                    <span class="hist-day-badge" x-text="dayNumber(day.date)"></span>
+                                    <span class="hist-day-meta">
+                                        <span class="hist-day-month" x-text="dayMonthYear(day.date)"></span>
+                                        <span class="hist-day-sub" x-text="daySummaryLine(day)"></span>
+                                    </span>
+                                    <span class="hist-day-sum" x-text="formatCurrency(day.total_penjualan)"></span>
+                                    <svg class="hist-day-chevron" :class="{ 'is-open': isDayExpanded(day.date) }"
+                                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
                                 </button>
 
-                                <div class="hist-card hist-day-card">
+                                <div class="hist-day-body" x-show="isDayExpanded(day.date)" x-collapse>
                                     <div class="hist-day-head">
                                         <p class="hist-day-kicker">Riwayat barang</p>
                                         <div class="hist-day-actions">
@@ -1913,6 +1999,7 @@
                 dailyLoading: false,
                 dailyError: '',
                 copiedDate: '',
+                expandedDay: '',
                 openDayDate: '',
                 openDaySection: '',
                 openDayAppId: '',
@@ -2136,6 +2223,7 @@
                             categories: day.categories || [],
                             apps: day.apps || [],
                         }));
+                        this.expandedDay = '';
                         this.openDayDate = '';
                         this.openDaySection = '';
                         this.openDayAppId = '';
@@ -2170,6 +2258,37 @@
                     if (!logo) return '';
                     if (String(logo).startsWith('http') || String(logo).startsWith('/')) return logo;
                     return `/storage/${logo}`;
+                },
+
+                daySummaryLine(day) {
+                    const parts = [
+                        `${day.jumlah_transaksi} transaksi`,
+                        `${day.total_produk_terjual} pcs`,
+                    ];
+                    if ((day.apps || []).length > 0) {
+                        parts.push(`${day.apps.length} aplikasi`);
+                    }
+                    return parts.join(' · ');
+                },
+
+                isDayExpanded(date) {
+                    return this.expandedDay === date;
+                },
+
+                toggleDay(date) {
+                    if (this.expandedDay === date) {
+                        this.expandedDay = '';
+                        this.openDayDate = '';
+                        this.openDaySection = '';
+                        this.openDayAppId = '';
+                        this.openDayAppName = '';
+                        return;
+                    }
+                    this.expandedDay = date;
+                    this.openDayDate = '';
+                    this.openDaySection = '';
+                    this.openDayAppId = '';
+                    this.openDayAppName = '';
                 },
 
                 isDayBarangOpen(date) {
