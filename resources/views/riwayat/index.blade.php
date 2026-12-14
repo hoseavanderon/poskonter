@@ -1832,7 +1832,7 @@
                                                         @click="toggleDayApp(day.date, app)">
                                                         <img class="hist-day-app-logo" x-show="appLogo(app.logo) && app.logoOk !== false"
                                                             :src="appLogo(app.logo)" alt=""
-                                                            @error="app.logoOk = false">
+                                                            @@error="app.logoOk = false">
                                                         <span class="hist-day-app-fallback"
                                                             x-show="!appLogo(app.logo) || app.logoOk === false"
                                                             x-text="(app.name || '?').charAt(0)"></span>
