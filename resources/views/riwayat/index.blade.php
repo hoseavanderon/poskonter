@@ -816,101 +816,120 @@
             width: 100%;
         }
 
-        .hist-sum-list {
+        .hist-board {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .hist-tile {
+            padding: 16px 16px 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            width: 100%;
-            max-width: 640px;
+            gap: 14px;
+            min-width: 0;
         }
 
-        .hist-sum {
-            padding: 14px 16px 12px;
-        }
-
-        .hist-sum-top {
+        .hist-tile-top {
             display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
+            align-items: flex-start;
+            gap: 10px;
         }
 
-        .hist-sum-day {
-            font-size: 22px;
+        .hist-tile-day {
+            font-size: 28px;
             font-weight: 700;
-            letter-spacing: -0.04em;
-            line-height: 1;
+            letter-spacing: -0.05em;
+            line-height: 0.9;
             color: var(--text-primary);
         }
 
-        .hist-sum-when {
-            font-size: 13px;
-            font-weight: 550;
-            color: var(--text-secondary);
+        .hist-tile-when {
+            margin-top: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
         }
 
-        .hist-sum-copy {
+        .hist-tile-copy {
             margin-left: auto;
         }
 
-        .hist-sum-row {
+        .hist-tile-sales {
             display: grid;
-            grid-template-columns: 76px minmax(0, 1fr) auto;
-            align-items: center;
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
-            padding: 7px 0;
-            font-variant-numeric: tabular-nums;
         }
 
-        .hist-sum-name {
-            font-size: 14px;
-            font-weight: 650;
-            color: var(--text-primary);
-        }
-
-        .hist-sum-qty {
-            font-size: 13px;
-            color: var(--text-muted);
-            text-align: right;
-        }
-
-        .hist-sum-rp {
-            min-width: 7.2rem;
-            font-size: 14px;
-            font-weight: 650;
-            text-align: right;
-            color: var(--text-primary);
-        }
-
-        .hist-sum-row.is-total {
-            margin-top: 4px;
-            padding: 10px 12px;
-            border-radius: 14px;
+        .hist-tile-cell {
+            min-width: 0;
+            padding: 10px 10px 9px;
+            border-radius: 16px;
             background: #F2F2F7;
         }
 
-        html.dark .hist-sum-row.is-total {
+        html.dark .hist-tile-cell {
             background: #2C2C2E;
         }
 
-        .hist-sum-row.is-total .hist-sum-rp {
-            color: var(--accent);
-            font-size: 15px;
+        .hist-tile-k {
+            display: block;
+            font-size: 11px;
+            font-weight: 650;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
         }
 
-        @media (max-width: 420px) {
-            .hist-sum {
-                padding: 12px 12px 10px;
-            }
+        .hist-tile-v {
+            display: block;
+            margin-top: 6px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            overflow-wrap: anywhere;
+        }
 
-            .hist-sum-row {
-                grid-template-columns: 68px minmax(0, 1fr) auto;
-                gap: 6px;
-            }
+        .hist-tile-s {
+            display: block;
+            margin-top: 3px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
 
-            .hist-sum-rp {
-                min-width: 0;
-                font-size: 13px;
+        .hist-tile-move {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid var(--divider);
+        }
+
+        .hist-tile-move .hist-tile-v.is-tarik {
+            color: #FF3B30;
+        }
+
+        .hist-tile-move .hist-tile-v.is-tf {
+            color: var(--accent);
+        }
+
+        html.dark .hist-tile-move .hist-tile-v.is-tarik {
+            color: #FF453A;
+        }
+
+        @media (min-width: 720px) {
+            .hist-board {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 980px) {
+            .hist-board {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
         }
 
@@ -1909,13 +1928,15 @@
                         <p>Tidak ada transaksi pada rentang ini.</p>
                     </div>
 
-                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-sum-list">
+                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-board">
                         <template x-for="day in dailySummaries" :key="day.date">
-                            <article class="hist-card hist-sum">
-                                <div class="hist-sum-top">
-                                    <span class="hist-sum-day" x-text="dayNumber(day.date)"></span>
-                                    <span class="hist-sum-when" x-text="dayMonthYear(day.date)"></span>
-                                    <button type="button" class="hist-copy-btn hist-sum-copy" @click="copyDaySummary(day)"
+                            <article class="hist-card hist-tile">
+                                <div class="hist-tile-top">
+                                    <div>
+                                        <div class="hist-tile-day" x-text="dayNumber(day.date)"></div>
+                                        <div class="hist-tile-when" x-text="dayMonthYear(day.date)"></div>
+                                    </div>
+                                    <button type="button" class="hist-copy-btn hist-tile-copy" @click="copyDaySummary(day)"
                                         :class="{ 'is-done': copiedDate === day.date }"
                                         :disabled="copiedDate === day.date"
                                         :aria-label="copiedDate === day.date ? 'Disalin' : 'Salin rincian'">
@@ -1930,20 +1951,27 @@
                                         </svg>
                                     </button>
                                 </div>
-                                <div class="hist-sum-row">
-                                    <span class="hist-sum-name">Fisik</span>
-                                    <span class="hist-sum-qty" x-text="Number(day.total_produk_terjual) + ' pcs'"></span>
-                                    <span class="hist-sum-rp" x-text="formatCurrency(day.total_penjualan)"></span>
+                                <div class="hist-tile-sales">
+                                    <div class="hist-tile-cell">
+                                        <span class="hist-tile-k">Produk</span>
+                                        <span class="hist-tile-v" x-text="formatCurrency(day.total_penjualan)"></span>
+                                        <span class="hist-tile-s" x-text="Number(day.total_produk_terjual) + ' pcs'"></span>
+                                    </div>
+                                    <div class="hist-tile-cell">
+                                        <span class="hist-tile-k">Digital</span>
+                                        <span class="hist-tile-v" x-text="formatCurrency(day.digital_total)"></span>
+                                        <span class="hist-tile-s" x-text="Number(day.digital_count) + ' pcs'"></span>
+                                    </div>
                                 </div>
-                                <div class="hist-sum-row">
-                                    <span class="hist-sum-name">Digital</span>
-                                    <span class="hist-sum-qty" x-text="dayDigitalPcs(day) + ' pcs'"></span>
-                                    <span class="hist-sum-rp" x-text="formatCurrency(dayDigitalRp(day))"></span>
-                                </div>
-                                <div class="hist-sum-row is-total">
-                                    <span class="hist-sum-name">Subtotal</span>
-                                    <span class="hist-sum-qty" x-text="daySubtotalTrx(day) + ' transaksi'"></span>
-                                    <span class="hist-sum-rp" x-text="formatCurrency(daySubtotalRp(day))"></span>
+                                <div class="hist-tile-move">
+                                    <div>
+                                        <span class="hist-tile-k">Tarik</span>
+                                        <span class="hist-tile-v is-tarik" x-text="formatCurrency(day.total_tarik)"></span>
+                                    </div>
+                                    <div>
+                                        <span class="hist-tile-k">TF</span>
+                                        <span class="hist-tile-v is-tf" x-text="formatCurrency(day.total_tf)"></span>
+                                    </div>
                                 </div>
                             </article>
                         </template>
@@ -2215,6 +2243,10 @@
                             total_penjualan: Number(day.total_penjualan || 0),
                             jumlah_transaksi: Number(day.jumlah_transaksi || 0),
                             total_produk_terjual: Number(day.total_produk_terjual || 0),
+                            digital_total: Number(day.digital_total || 0),
+                            digital_count: Number(day.digital_count || 0),
+                            total_tf: Number(day.total_tf || 0),
+                            total_tarik: Number(day.total_tarik || 0),
                             categories: day.categories || [],
                             apps: day.apps || [],
                         }));
@@ -2398,9 +2430,10 @@
                     const lines = [];
                     lines.push(`Riwayat ${this.formatIsoTanggal(day.date)}`);
                     lines.push('');
-                    lines.push(`Fisik : ${Number(day.total_produk_terjual)} pcs · ${this.formatCurrency(day.total_penjualan)}`);
-                    lines.push(`Digital : ${this.dayDigitalPcs(day)} pcs · ${this.formatCurrency(this.dayDigitalRp(day))}`);
-                    lines.push(`Subtotal : ${this.daySubtotalTrx(day)} transaksi · ${this.formatCurrency(this.daySubtotalRp(day))}`);
+                    lines.push(`Produk : ${Number(day.total_produk_terjual)} pcs · ${this.formatCurrency(day.total_penjualan)}`);
+                    lines.push(`Digital : ${Number(day.digital_count)} pcs · ${this.formatCurrency(day.digital_total)}`);
+                    lines.push(`Tarik : ${this.formatCurrency(day.total_tarik)}`);
+                    lines.push(`TF : ${this.formatCurrency(day.total_tf)}`);
                     lines.push('');
                     lines.push(`Total Penjualan : ${this.formatCurrency(day.total_penjualan)}`);
                     lines.push(`Jumlah Transaksi : ${day.jumlah_transaksi}`);

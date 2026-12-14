@@ -373,32 +373,57 @@ class RiwayatController extends Controller
             ->get()
             ->groupBy('day');
 
+        $transferProducts = [112, 114, 115, 119, 123, 124, 125, 127, 128, 129, 251, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 259];
+        $tarikProducts = [113, 116, 120];
+        $movementProducts = array_merge($transferProducts, $tarikProducts);
+
         $appRows = DB::table('digital_transactions')
             ->join('apps', 'apps.id', '=', 'digital_transactions.app_id')
             ->where('digital_transactions.outlet_id', $outletId)
             ->whereNull('digital_transactions.deleted_at')
             ->whereBetween('digital_transactions.created_at', [$from, $to])
+            ->whereNotIn('digital_transactions.digital_product_id', $movementProducts)
             ->selectRaw('DATE(digital_transactions.created_at) as day, apps.id, apps.name, apps.logo, SUM(digital_transactions.subtotal) as total, COUNT(*) as count')
             ->groupBy('day', 'apps.id', 'apps.name', 'apps.logo')
             ->orderBy('apps.id')
             ->get()
             ->groupBy('day');
 
+        $movementDays = DB::table('digital_transactions')
+            ->where('outlet_id', $outletId)
+            ->whereNull('deleted_at')
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw(
+                'DATE(created_at) as day,
+                SUM(CASE WHEN digital_product_id IN (' . implode(',', $transferProducts) . ') THEN subtotal ELSE 0 END) as total_tf,
+                SUM(CASE WHEN digital_product_id IN (' . implode(',', $tarikProducts) . ') THEN subtotal ELSE 0 END) as total_tarik,
+                SUM(CASE WHEN digital_product_id NOT IN (' . implode(',', $movementProducts) . ') THEN subtotal ELSE 0 END) as digital_total,
+                SUM(CASE WHEN digital_product_id NOT IN (' . implode(',', $movementProducts) . ') THEN 1 ELSE 0 END) as digital_count'
+            )
+            ->groupBy('day')
+            ->get()
+            ->keyBy('day');
+
         $dates = $productDays->keys()
-            ->merge($appRows->keys())
+            ->merge($movementDays->keys())
             ->unique()
             ->sortDesc()
             ->values();
 
-        $days = $dates->map(function ($day) use ($productDays, $qtyDays, $categoryRows, $appRows) {
+        $days = $dates->map(function ($day) use ($productDays, $qtyDays, $categoryRows, $appRows, $movementDays) {
             $product = $productDays->get($day);
             $qty = $qtyDays->get($day);
+            $movement = $movementDays->get($day);
 
             return [
                 'date' => $day,
                 'total_penjualan' => (int) ($product->total_penjualan ?? 0),
                 'jumlah_transaksi' => (int) ($product->jumlah_transaksi ?? 0),
                 'total_produk_terjual' => (int) ($qty->total_produk_terjual ?? 0),
+                'digital_total' => (int) ($movement->digital_total ?? 0),
+                'digital_count' => (int) ($movement->digital_count ?? 0),
+                'total_tf' => (int) ($movement->total_tf ?? 0),
+                'total_tarik' => (int) ($movement->total_tarik ?? 0),
                 'categories' => collect($categoryRows->get($day, []))->map(function ($row) {
                     return [
                         'name' => trim((string) $row->name),
