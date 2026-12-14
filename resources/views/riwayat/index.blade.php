@@ -816,6 +816,104 @@
             width: 100%;
         }
 
+        .hist-sum-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 640px;
+        }
+
+        .hist-sum {
+            padding: 14px 16px 12px;
+        }
+
+        .hist-sum-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .hist-sum-day {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            color: var(--text-primary);
+        }
+
+        .hist-sum-when {
+            font-size: 13px;
+            font-weight: 550;
+            color: var(--text-secondary);
+        }
+
+        .hist-sum-copy {
+            margin-left: auto;
+        }
+
+        .hist-sum-row {
+            display: grid;
+            grid-template-columns: 76px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hist-sum-name {
+            font-size: 14px;
+            font-weight: 650;
+            color: var(--text-primary);
+        }
+
+        .hist-sum-qty {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: right;
+        }
+
+        .hist-sum-rp {
+            min-width: 7.2rem;
+            font-size: 14px;
+            font-weight: 650;
+            text-align: right;
+            color: var(--text-primary);
+        }
+
+        .hist-sum-row.is-total {
+            margin-top: 4px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #F2F2F7;
+        }
+
+        html.dark .hist-sum-row.is-total {
+            background: #2C2C2E;
+        }
+
+        .hist-sum-row.is-total .hist-sum-rp {
+            color: var(--accent);
+            font-size: 15px;
+        }
+
+        @media (max-width: 420px) {
+            .hist-sum {
+                padding: 12px 12px 10px;
+            }
+
+            .hist-sum-row {
+                grid-template-columns: 68px minmax(0, 1fr) auto;
+                gap: 6px;
+            }
+
+            .hist-sum-rp {
+                min-width: 0;
+                font-size: 13px;
+            }
+        }
+
         .hist-day-list {
             display: flex;
             flex-direction: column;
@@ -1811,144 +1909,41 @@
                         <p>Tidak ada transaksi pada rentang ini.</p>
                     </div>
 
-                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-day-list">
+                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0" class="hist-sum-list">
                         <template x-for="day in dailySummaries" :key="day.date">
-                            <article class="hist-card hist-day-card" :class="{ 'is-open': isDayExpanded(day.date) }">
-                                <button type="button" class="hist-day-toggle" @click="toggleDay(day.date)"
-                                    :aria-expanded="isDayExpanded(day.date)">
-                                    <span class="hist-day-badge" x-text="dayNumber(day.date)"></span>
-                                    <span class="hist-day-meta">
-                                        <span class="hist-day-month" x-text="dayMonthYear(day.date)"></span>
-                                        <span class="hist-day-sub" x-text="daySummaryLine(day)"></span>
-                                    </span>
-                                    <span class="hist-day-sum" x-text="formatCurrency(day.total_penjualan)"></span>
-                                    <svg class="hist-day-chevron" :class="{ 'is-open': isDayExpanded(day.date) }"
-                                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                </button>
-
-                                <div class="hist-day-body" x-show="isDayExpanded(day.date)" x-collapse>
-                                    <div class="hist-day-head">
-                                        <p class="hist-day-kicker">Riwayat barang</p>
-                                        <div class="hist-day-actions">
-                                            <button type="button" class="hist-day-open"
-                                                @click="openDayInHistory(day.date, 'produk')">Buka</button>
-                                            <button type="button" @click="copyDaySummary(day)"
-                                                class="hist-copy-btn"
-                                                :class="{ 'is-done': copiedDate === day.date }"
-                                                :disabled="copiedDate === day.date"
-                                                :aria-label="copiedDate === day.date ? 'Disalin' : 'Salin rincian'">
-                                                <svg class="hist-copy-ico is-clip" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                                </svg>
-                                                <svg class="hist-copy-ico is-check" xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="hist-day-stats">
-                                        <div class="hist-day-stat is-accent">
-                                            <span class="hist-day-stat-label">Total Penjualan</span>
-                                            <span class="hist-day-stat-value" x-text="formatCurrency(day.total_penjualan)"></span>
-                                        </div>
-                                        <div class="hist-day-stat">
-                                            <span class="hist-day-stat-label">Jumlah Transaksi</span>
-                                            <span class="hist-day-stat-value" x-text="day.jumlah_transaksi"></span>
-                                        </div>
-                                        <div class="hist-day-stat">
-                                            <span class="hist-day-stat-label">Produk Terjual</span>
-                                            <span class="hist-day-stat-value" x-text="day.total_produk_terjual"></span>
-                                        </div>
-                                    </div>
-
-                                    <template x-if="day.categories.length > 0">
-                                        <div class="hist-day-block">
-                                            <p class="hist-day-label">Kategori Terjual:</p>
-                                            <div class="hist-day-cats">
-                                                <template x-for="cat in day.categories" :key="day.date + '-' + cat.name">
-                                                    <div class="hist-day-cat">
-                                                        <strong x-text="cat.name"></strong>
-                                                        <span x-text="'(' + cat.pcs + ' pcs)'"></span>
-                                                    </div>
-                                                </template>
-                                            </div>
-                                        </div>
-                                    </template>
-
-                                    <button type="button" class="hist-day-link"
-                                        x-show="day.jumlah_transaksi > 0"
-                                        @click="toggleDayBarang(day.date)"
-                                        x-text="isDayBarangOpen(day.date) ? 'Tutup transaksi barang' : 'Lihat transaksi barang'"></button>
-
-                                    <div class="hist-day-detail" x-show="isDayBarangOpen(day.date)">
-                                        <p class="hist-day-empty-note" x-show="dayDetailLoading === day.date">Memuat transaksi...</p>
-                                        <template x-if="dayDetailLoading !== day.date && dayProductRows(day.date).length === 0">
-                                            <p class="hist-day-empty-note">Tidak ada transaksi barang.</p>
-                                        </template>
-                                        <template x-for="row in dayProductRows(day.date)" :key="day.date + '-p-' + row.key">
-                                            <div class="hist-day-detail-row">
-                                                <div class="hist-day-detail-name">
-                                                    <span x-text="row.name"></span>
-                                                    <span class="hist-day-detail-sub" x-text="row.meta"></span>
-                                                </div>
-                                                <span class="hist-day-detail-amt" x-text="formatCurrency(row.amount)"></span>
-                                            </div>
-                                        </template>
-                                    </div>
-
-                                    <template x-if="day.apps.length > 0">
-                                        <div class="hist-day-block">
-                                            <div class="hist-day-head">
-                                                <p class="hist-day-label" style="margin:0">Produk Digital</p>
-                                                <button type="button" class="hist-day-open"
-                                                    @click="openDayInHistory(day.date, 'digital')">Buka</button>
-                                            </div>
-                                            <p class="hist-day-empty-note" style="margin-bottom:8px">Ketuk aplikasi untuk melihat transaksinya.</p>
-                                            <div class="hist-day-apps">
-                                                <template x-for="app in day.apps" :key="day.date + '-app-' + app.id">
-                                                    <button type="button" class="hist-day-app"
-                                                        :class="{ 'is-on': isDayAppOpen(day.date, app.id) }"
-                                                        @click="toggleDayApp(day.date, app)">
-                                                        <img class="hist-day-app-logo" x-show="appLogo(app.logo) && app.logoOk !== false"
-                                                            :src="appLogo(app.logo)" alt=""
-                                                            @@error="app.logoOk = false">
-                                                        <span class="hist-day-app-fallback"
-                                                            x-show="!appLogo(app.logo) || app.logoOk === false"
-                                                            x-text="(app.name || '?').charAt(0)"></span>
-                                                        <p class="hist-day-app-name" x-text="app.name"></p>
-                                                        <p class="hist-day-app-meta">
-                                                            <b x-text="formatCurrency(app.total)"></b>
-                                                            <span x-text="' · ' + app.count + ' trx'"></span>
-                                                        </p>
-                                                    </button>
-                                                </template>
-                                            </div>
-                                        </div>
-                                    </template>
-
-                                    <div class="hist-day-detail" x-show="openDayDate === day.date && openDayAppId">
-                                        <p class="hist-day-label" x-text="openDayAppName"></p>
-                                        <p class="hist-day-empty-note" x-show="dayDetailLoading === day.date">Memuat transaksi...</p>
-                                        <template x-if="dayDetailLoading !== day.date && dayAppRows(day.date, openDayAppName).length === 0">
-                                            <p class="hist-day-empty-note">Tidak ada transaksi untuk aplikasi ini.</p>
-                                        </template>
-                                        <template x-for="row in dayAppRows(day.date, openDayAppName)" :key="day.date + '-d-' + row.key">
-                                            <div class="hist-day-detail-row">
-                                                <div class="hist-day-detail-name">
-                                                    <span x-text="row.name"></span>
-                                                    <span class="hist-day-detail-sub" x-text="row.meta"></span>
-                                                </div>
-                                                <span class="hist-day-detail-amt" x-text="formatCurrency(row.amount)"></span>
-                                            </div>
-                                        </template>
-                                    </div>
+                            <article class="hist-card hist-sum">
+                                <div class="hist-sum-top">
+                                    <span class="hist-sum-day" x-text="dayNumber(day.date)"></span>
+                                    <span class="hist-sum-when" x-text="dayMonthYear(day.date)"></span>
+                                    <button type="button" class="hist-copy-btn hist-sum-copy" @click="copyDaySummary(day)"
+                                        :class="{ 'is-done': copiedDate === day.date }"
+                                        :disabled="copiedDate === day.date"
+                                        :aria-label="copiedDate === day.date ? 'Disalin' : 'Salin rincian'">
+                                        <svg class="hist-copy-ico is-clip" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        </svg>
+                                        <svg class="hist-copy-ico is-check" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="hist-sum-row">
+                                    <span class="hist-sum-name">Fisik</span>
+                                    <span class="hist-sum-qty" x-text="Number(day.total_produk_terjual) + ' pcs'"></span>
+                                    <span class="hist-sum-rp" x-text="formatCurrency(day.total_penjualan)"></span>
+                                </div>
+                                <div class="hist-sum-row">
+                                    <span class="hist-sum-name">Digital</span>
+                                    <span class="hist-sum-qty" x-text="dayDigitalPcs(day) + ' pcs'"></span>
+                                    <span class="hist-sum-rp" x-text="formatCurrency(dayDigitalRp(day))"></span>
+                                </div>
+                                <div class="hist-sum-row is-total">
+                                    <span class="hist-sum-name">Subtotal</span>
+                                    <span class="hist-sum-qty" x-text="daySubtotalTrx(day) + ' transaksi'"></span>
+                                    <span class="hist-sum-rp" x-text="formatCurrency(daySubtotalRp(day))"></span>
                                 </div>
                             </article>
                         </template>
@@ -2260,6 +2255,22 @@
                     return `/storage/${logo}`;
                 },
 
+                dayDigitalPcs(day) {
+                    return (day.apps || []).reduce((sum, app) => sum + Number(app.count || 0), 0);
+                },
+
+                dayDigitalRp(day) {
+                    return (day.apps || []).reduce((sum, app) => sum + Number(app.total || 0), 0);
+                },
+
+                daySubtotalRp(day) {
+                    return Number(day.total_penjualan || 0) + this.dayDigitalRp(day);
+                },
+
+                daySubtotalTrx(day) {
+                    return Number(day.jumlah_transaksi || 0) + this.dayDigitalPcs(day);
+                },
+
                 daySummaryLine(day) {
                     const parts = [
                         `${day.jumlah_transaksi} transaksi`,
@@ -2386,6 +2397,10 @@
                 async copyDaySummary(day) {
                     const lines = [];
                     lines.push(`Riwayat ${this.formatIsoTanggal(day.date)}`);
+                    lines.push('');
+                    lines.push(`Fisik : ${Number(day.total_produk_terjual)} pcs · ${this.formatCurrency(day.total_penjualan)}`);
+                    lines.push(`Digital : ${this.dayDigitalPcs(day)} pcs · ${this.formatCurrency(this.dayDigitalRp(day))}`);
+                    lines.push(`Subtotal : ${this.daySubtotalTrx(day)} transaksi · ${this.formatCurrency(this.daySubtotalRp(day))}`);
                     lines.push('');
                     lines.push(`Total Penjualan : ${this.formatCurrency(day.total_penjualan)}`);
                     lines.push(`Jumlah Transaksi : ${day.jumlah_transaksi}`);
