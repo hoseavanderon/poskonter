@@ -40,6 +40,50 @@ class PosStockTest extends TestCase
         ]);
     }
 
+    public function test_cashier_can_rename_a_product_from_the_pos(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-name', [
+                'product_id' => $productId,
+                'name' => '  VCR AXIS   7 GB  ',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'name' => 'VCR AXIS 7 GB',
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'name' => 'VCR AXIS 7 GB',
+        ]);
+    }
+
+    public function test_product_name_of_another_outlet_cannot_be_changed(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1, outletName: 'Lain');
+
+        $home = DB::table('outlets')->insertGetId([
+            'name' => 'Utama',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $user->update(['outlet_id' => $home]);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-name', [
+                'product_id' => $productId,
+                'name' => 'Nama lain',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'name' => 'Samsung A07',
+        ]);
+    }
+
     public function test_stock_of_another_outlet_cannot_be_changed(): void
     {
         [$user, $productId, $variantId] = $this->seedStock(2, 1, outletName: 'Lain');

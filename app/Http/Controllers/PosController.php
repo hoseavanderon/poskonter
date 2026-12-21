@@ -932,6 +932,37 @@ class PosController extends Controller
         ]);
     }
 
+    public function updateProductName(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Isi nama barang.',
+            'name.max' => 'Nama barang terlalu panjang.',
+        ]);
+
+        $name = trim(preg_replace('/\s+/u', ' ', $data['name']) ?? '');
+        if ($name === '') {
+            return response()->json(['message' => 'Isi nama barang.'], 422);
+        }
+
+        $product = Product::query()
+            ->where('id', $data['product_id'])
+            ->where('outlet_id', Auth::user()->outlet_id)
+            ->first();
+
+        if (!$product) {
+            return response()->json(['message' => 'Barang tidak ditemukan.'], 404);
+        }
+
+        $product->update(['name' => $name]);
+
+        return response()->json([
+            'name' => $product->name,
+        ]);
+    }
+
     private function checkoutKey(Request $request): ?string
     {
         $key = trim((string) $request->input('idempotency_key', ''));

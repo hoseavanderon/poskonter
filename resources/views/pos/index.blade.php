@@ -300,6 +300,29 @@
             font-size: 15px;
             font-weight: 700;
             line-height: 1.3;
+            cursor: text;
+            border-bottom: 1px dashed transparent;
+            user-select: none;
+        }
+
+        .pos-product-hover-name:hover {
+            border-bottom-color: var(--pos-text-muted);
+        }
+
+        .pos-product-hover-name-input {
+            width: 100%;
+            margin: 4px 0 0;
+            padding: 0;
+            border: 0;
+            border-bottom: 1px solid var(--accent);
+            border-radius: 0;
+            background: transparent;
+            color: var(--pos-text);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.3;
+            outline: none;
         }
 
         .pos-product-hover-meta {
@@ -4049,7 +4072,19 @@
                             @pointermove="trackHoverPanel($event)"
                             @pointerleave="hideProductHover()">
                             <p class="pos-product-hover-kicker">Detail barang</p>
-                            <p class="pos-product-hover-name" x-text="hoverProduct?.name"></p>
+                            <template x-if="nameEditing">
+                                <input class="pos-product-hover-name-input" type="text" maxlength="255"
+                                    x-model="nameEditValue" data-pos-keep-focus="1"
+                                    @keydown.enter.prevent="saveNameEdit()"
+                                    @keydown.escape.prevent="cancelNameEdit()"
+                                    @blur="saveNameEdit()"
+                                    @click.stop>
+                            </template>
+                            <template x-if="!nameEditing">
+                                <p class="pos-product-hover-name" title="Klik dua kali untuk ubah nama"
+                                    @dblclick.prevent.stop="beginNameEdit()"
+                                    x-text="hoverProduct?.name"></p>
+                            </template>
                             <p class="pos-product-hover-meta"
                                 x-text="(hoverProduct?.category_name || '') + (hoverProduct?.code ? ' · ' + hoverProduct.code : '')"></p>
 
@@ -4287,7 +4322,7 @@
                                     </svg>
                                     Riwayat
                                 </button>
-                                <button @click="openReviewModal()" :disabled="cart.length === 0"
+                                <button type="button" @click="openReviewModal()" :disabled="cart.length === 0"
                                     class="pos-cart-btn h-11 flex items-center justify-center gap-2 rounded-xl border border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-[15px] font-semibold hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:cursor-not-allowed transition">
                                     <svg class="pos-ico w-4 h-4">
                                         <use href="#pos-i-receipt"></use>
@@ -5153,12 +5188,12 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     {{-- Tombol --}}
                     <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-300 dark:border-gray-700">
-                        <button @click="showReview = false; focusScanner()" :disabled="checkoutBusy"
+                        <button type="button" @click="showReview = false; focusScanner()" :disabled="checkoutBusy"
                             class="px-5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition disabled:opacity-60 disabled:cursor-not-allowed">
                             Batalkan
                         </button>
 
-                        <button @click="confirmCheckout()" :disabled="checkoutBusy"
+                        <button type="button" @click="confirmCheckout()" :disabled="checkoutBusy"
                             class="px-5 py-2.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold disabled:opacity-60 disabled:cursor-not-allowed">
                             <span x-text="checkoutBusy ? 'Menyimpan...' : 'Bayar'"></span>
                         </button>
@@ -6237,11 +6272,15 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 stockEditId: null,
                 stockEditValue: '',
                 stockSaving: false,
+                nameEditing: false,
+                nameEditValue: '',
+                nameSaving: false,
                 hoverTop: '0px',
                 hoverLeft: '0px',
                 _hoverTimer: null,
                 cart: [],
                 _scanEnterAt: 0,
+                _payEnterReleased: true,
                 selectedCategoryPhysical: null,
                 showToast: false,
                 toastMsg: '',
@@ -6383,6 +6422,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                         e.preventDefault();
                         this.handlePayEnter();
+                    });
+
+                    document.addEventListener("keyup", (e) => {
+                        if (e.key === "Enter") this._payEnterReleased = true;
                     });
 
                     // 🧱 Inisialisasi Produk Pertama
@@ -6829,7 +6872,12 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     return product.stock - qty;
                 },
 
+                productDetailBusy() {
+                    return !!(this.stockEditId || this.stockSaving || this.nameEditing || this.nameSaving);
+                },
+
                 trackProductHover(event) {
+                    if (this.productDetailBusy()) return;
                     if (event.pointerType === 'touch' || this.hoverFromTouch) return;
                     this._hoverX = event.clientX;
                     this._hoverY = event.clientY;
@@ -6932,6 +6980,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 dismissTouchProductHover(event) {
+                    if (this.productDetailBusy()) return;
                     if (!this.hoverFromTouch || !this.hoverProduct) return;
                     const target = event.target;
                     if (target && target.closest && (target.closest('.pos-product-card') || target.closest('.pos-product-hover'))) {
@@ -6948,6 +6997,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 openProductHover(card, product, fromTouch = false) {
+                    if (this.productDetailBusy()) return;
                     if (!fromTouch && this.hoverFromTouch) return;
                     clearTimeout(this._hoverTimer);
                     this._hoverCard = card;
@@ -7018,10 +7068,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 scheduleHideProductHover() {
-                    if (this.stockEditId || this.stockSaving) return;
+                    if (this.productDetailBusy()) return;
                     clearTimeout(this._hoverTimer);
                     this._hoverTimer = setTimeout(() => {
-                        if (this.stockEditId || this.stockSaving) return;
+                        if (this.productDetailBusy()) return;
                         const card = this._hoverCard;
                         if (card && card.isConnected && card.matches(':hover')) return;
                         const panel = document.querySelector('.pos-product-hover');
@@ -7033,7 +7083,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 hideProductHover(immediate = false) {
                     if (this.hoverFromTouch) return;
-                    if (this.stockEditId || this.stockSaving) return;
+                    if (this.productDetailBusy()) return;
                     if (!immediate) {
                         this.scheduleHideProductHover();
                         return;
@@ -7068,6 +7118,93 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 cancelStockEdit() {
                     this.stockEditId = null;
                     this.stockEditValue = '';
+                },
+
+                beginNameEdit() {
+                    const product = this.hoverProduct;
+                    if (!product || this.stockEditId || this.nameSaving) return;
+                    clearTimeout(this._hoverTimer);
+                    this.nameEditValue = product.name || '';
+                    this.nameEditing = true;
+                    this.clearProductSelection();
+                    this.$nextTick(() => {
+                        const input = document.querySelector('.pos-product-hover-name-input');
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                cancelNameEdit() {
+                    this.nameEditing = false;
+                    this.nameEditValue = '';
+                },
+
+                async saveNameEdit() {
+                    if (!this.nameEditing || this.nameSaving) return;
+                    const product = this.products.find(p => this.hoverProduct && String(p.id) === String(this.hoverProduct.id))
+                        || this.hoverProduct;
+                    if (!product) {
+                        this.cancelNameEdit();
+                        return;
+                    }
+
+                    const next = String(this.nameEditValue ?? '').replace(/\s+/g, ' ').trim();
+                    if (!next) {
+                        this.toastMsg = 'Isi nama barang.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+                    if (next === String(product.name || '')) {
+                        this.cancelNameEdit();
+                        return;
+                    }
+
+                    const previous = product.name;
+                    this.nameSaving = true;
+                    try {
+                        const res = await fetch("{{ route('pos.productName') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify({
+                                product_id: product.id,
+                                name: next,
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.toastMsg = data.message || 'Nama gagal diubah.';
+                            this.showToast = true;
+                            setTimeout(() => this.showToast = false, 2500);
+                            return;
+                        }
+
+                        product.name = data.name;
+                        if (this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
+                            this.hoverProduct.name = data.name;
+                        }
+                        this.cart.forEach(item => {
+                            if (String(item.id) !== String(product.id)) return;
+                            item.name = item.variant ? `${data.name} - ${item.variant}` : data.name;
+                        });
+                        this.saveCart();
+                        this.cancelNameEdit();
+                        this.toastMsg = 'Nama diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2000);
+                    } catch (e) {
+                        product.name = previous;
+                        this.toastMsg = 'Nama gagal diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                    } finally {
+                        this.nameSaving = false;
+                    }
                 },
 
                 reservedStock(product, attributeId) {
@@ -7161,7 +7298,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         this._hoverCard = null;
                         return;
                     }
-                    if (this.stockEditId || this.stockSaving) return;
+                    if (this.productDetailBusy()) return;
                     if (this._hoverX == null || this._hoverY == null) return;
                     const el = document.elementFromPoint(this._hoverX, this._hoverY);
                     if (el && el.closest && el.closest('.pos-product-hover')) {
@@ -7282,6 +7419,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 onBarcodeEnter(event) {
+                    if (event.repeat) return;
+
                     const value = (event.target.value || "").trim();
 
                     if (!value) {
@@ -7306,15 +7445,17 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     if (this.checkoutBusy || this.showSuccess) return;
                     if (this.showOptionModal || this.showHistory || this.showDetailModal || this.showCloseBookModal ||
                         this.showConfirmClose || this.showHistoryDigital || this.showManualConfirm || this.stockEditId ||
-                        this.editingTotal) return;
+                        this.nameEditing || this.editingTotal) return;
 
                     if (this.showReview) {
+                        if (!this._payEnterReleased) return;
                         this.confirmCheckout();
                         return;
                     }
 
                     if (this.cart.length === 0) return;
                     this.openReviewModal();
+                    if (this.showReview) this._payEnterReleased = false;
                 },
 
                 // ======== MODAL REVIEW FISIK ========

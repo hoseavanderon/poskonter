@@ -55,6 +55,7 @@ Route::middleware([
     Route::get('/pos/find-product', [PosController::class, 'findProductByBarcode'])->name('pos.findProduct');
     Route::get('/pos/search-products', [PosController::class, 'searchProducts'])->name('pos.searchProducts');
     Route::post('/pos/stock', [PosController::class, 'updateStock'])->name('pos.stock');
+    Route::post('/pos/product-name', [PosController::class, 'updateProductName'])->name('pos.productName');
 
 
 
