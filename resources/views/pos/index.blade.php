@@ -2203,6 +2203,16 @@
             background-color: var(--surface) !important;
         }
 
+        .pos-digital .dig-kb-focus {
+            border-color: #007AFF !important;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.28) !important;
+        }
+
+        html.dark .pos-digital .dig-kb-focus {
+            border-color: #0A84FF !important;
+            box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.34) !important;
+        }
+
         .pos-digital {
             gap: 10px;
             padding: 4px 10px 12px;
@@ -4644,7 +4654,7 @@
 
                                     {{-- Step 1: Pilih Device --}}
                                     <template x-if="s === 1">
-                                        <div>
+                                        <div data-dig-step="1">
                                             <div class="flex items-center justify-between mb-3">
                                                 <h3
                                                     class="text-lg font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-2">
@@ -4669,12 +4679,15 @@
                                             {{-- ✅ Jika ada device --}}
                                             <template x-if="devices.length > 0">
                                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                                    <template x-for="dev in devices" :key="dev.id">
-                                                        <div @click="selectedDevice = dev; $el.parentNode.parentNode.__x_original_step = 1; step = 2; selectedApp = null; selectedCategory = null; selectedProduct = null;"
+                                                    <template x-for="(dev, index) in devices" :key="dev.id">
+                                                        <div @click="digitalFocusIndex = index; chooseDigitalDevice(dev)"
+                                                            :data-dig-index="index"
                                                             class="border dark:border-gray-700 rounded-xl p-4 cursor-pointer bg-white dark:bg-gray-800 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-                                                            :class="selectedDevice?.id === dev.id ?
-                                                                'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700' :
-                                                                'border-gray-300 dark:border-gray-700'">
+                                                            :class="{
+                                                                'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700': selectedDevice?.id === dev.id,
+                                                                'border-gray-300 dark:border-gray-700': selectedDevice?.id !== dev.id,
+                                                                'dig-kb-focus': digitalFocusIndex === index
+                                                            }">
                                                             <div class="flex flex-col items-center text-center">
                                                                 <div
                                                                     class="w-12 h-12 rounded-full flex items-center justify-center mb-2 bg-gray-100 dark:bg-gray-700">
@@ -4729,7 +4742,7 @@
 
                                     {{-- Step 2: Pilih Aplikasi --}}
                                     <template x-if="s === 2">
-                                        <div>
+                                        <div data-dig-step="2">
                                             <div class="flex items-center justify-between mb-3">
                                                 <button @click="$el.parentNode.parentNode.__x_original_step = 2; step = 1"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
@@ -4742,13 +4755,16 @@
                                                     Aplikasi</h3>
                                             </div>
                                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                                <template x-for="app in (selectedDevice?.apps || [])"
+                                                <template x-for="(app, index) in (selectedDevice?.apps || [])"
                                                     :key="app.id">
-                                                    <div @click="selectedApp = app; $el.parentNode.parentNode.__x_original_step = 2; step = 3; selectedCategory = null; selectedProduct = null;"
+                                                    <div @click="digitalFocusIndex = index; chooseDigitalApp(app)"
+                                                        :data-dig-index="index"
                                                         class="border dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center"
-                                                        :class="selectedApp?.id === app.id ?
-                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700' :
-                                                            'border-gray-300 dark:border-gray-700'">
+                                                        :class="{
+                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700': selectedApp?.id === app.id,
+                                                            'border-gray-300 dark:border-gray-700': selectedApp?.id !== app.id,
+                                                            'dig-kb-focus': digitalFocusIndex === index
+                                                        }">
                                                         <div
                                                             class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 bg-gray-100 dark:bg-gray-700 overflow-hidden pos-thumb">
                                                             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
@@ -4775,7 +4791,7 @@
 
                                     {{-- Step 3: Pilih Kategori --}}
                                     <template x-if="s === 3">
-                                        <div>
+                                        <div data-dig-step="3">
                                             <div class="flex items-center justify-between mb-3">
                                                 <button @click="$el.parentNode.parentNode.__x_original_step = 3; step = 2"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
@@ -4788,12 +4804,15 @@
                                                     Kategori Digital</h3>
                                             </div>
                                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                                <template x-for="cat in categoriesForSelectedApp" :key="cat.id">
-                                                    <div @click="selectedCategory = cat; $el.parentNode.parentNode.__x_original_step = 3; step = 4; selectedProduct = null;"
+                                                <template x-for="(cat, index) in categoriesForSelectedApp" :key="cat.id">
+                                                    <div @click="digitalFocusIndex = index; chooseDigitalCategory(cat)"
+                                                        :data-dig-index="index"
                                                         class="border dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center"
-                                                        :class="selectedCategory?.id === cat.id ?
-                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700' :
-                                                            'border-gray-300 dark:border-gray-700'">
+                                                        :class="{
+                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700': selectedCategory?.id === cat.id,
+                                                            'border-gray-300 dark:border-gray-700': selectedCategory?.id !== cat.id,
+                                                            'dig-kb-focus': digitalFocusIndex === index
+                                                        }">
                                                         <div
                                                             class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 bg-gray-100 dark:bg-gray-700">
                                                             <svg class="w-6 h-6 text-blue-600 dark:text-blue-400"
@@ -4812,7 +4831,7 @@
 
                                     {{-- Step 4: Pilih Brand Digital --}}
                                     <template x-if="s === 4">
-                                        <div>
+                                        <div data-dig-step="4">
                                             <div class="flex items-center justify-between mb-3">
                                                 <button @click="$el.parentNode.parentNode.__x_original_step = 4; step = 3"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
@@ -4826,13 +4845,16 @@
                                             </div>
 
                                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                                <template x-for="brand in filteredBrandsForSelectedAppAndCategory"
+                                                <template x-for="(brand, index) in filteredBrandsForSelectedAppAndCategory"
                                                     :key="brand.id">
-                                                    <div @click="selectedBrand = brand; $el.parentNode.parentNode.__x_original_step = 4; step = 5;"
+                                                    <div @click="digitalFocusIndex = index; chooseDigitalBrand(brand)"
+                                                        :data-dig-index="index"
                                                         class="border dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center"
-                                                        :class="selectedBrand?.id === brand.id ?
-                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700' :
-                                                            'border-gray-300 dark:border-gray-700'">
+                                                        :class="{
+                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700': selectedBrand?.id === brand.id,
+                                                            'border-gray-300 dark:border-gray-700': selectedBrand?.id !== brand.id,
+                                                            'dig-kb-focus': digitalFocusIndex === index
+                                                        }">
                                                         <div
                                                             class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 bg-gray-100 dark:bg-gray-700 overflow-hidden pos-thumb">
                                                             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
@@ -4860,7 +4882,7 @@
 
                                     {{-- Step 4: Pilih Produk --}}
                                     <template x-if="s === 5">
-                                        <div>
+                                        <div data-dig-step="5">
                                             <div class="flex items-center justify-between mb-3">
                                                 <button @click="$el.parentNode.parentNode.__x_original_step = 4; step = 3"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition">
@@ -4875,13 +4897,16 @@
                                             </div>
 
                                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                                                <template x-for="prod in digitalProductsForSelectedCategoryAndApp"
+                                                <template x-for="(prod, index) in digitalProductsForSelectedCategoryAndApp"
                                                     :key="prod.id">
-                                                    <div @click="selectedProduct = prod; payment.total = parseInt(prod.base_price) || 0; $el.parentNode.parentNode.__x_original_step = 5; step = 6;"
+                                                    <div @click="digitalFocusIndex = index; chooseDigitalProduct(prod)"
+                                                        :data-dig-index="index"
                                                         class="border dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-800 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-center"
-                                                        :class="selectedProduct?.id === prod.id ?
-                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700' :
-                                                            'border-gray-300 dark:border-gray-700'">
+                                                        :class="{
+                                                            'border-blue-500 ring-2 ring-blue-300 dark:ring-blue-700': selectedProduct?.id === prod.id,
+                                                            'border-gray-300 dark:border-gray-700': selectedProduct?.id !== prod.id,
+                                                            'dig-kb-focus': digitalFocusIndex === index
+                                                        }">
 
                                                         <div
                                                             class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-2 bg-gray-100 dark:bg-gray-700">
@@ -6329,6 +6354,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 selectedCategory: null,
                 selectedBrand: null,
                 selectedProduct: null,
+                digitalFocusIndex: 0,
                 payment: {
                     customer: '',
                     total: 0,
@@ -6476,6 +6502,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         this.handlePosTabHotkey(e);
                     });
 
+                    document.addEventListener("keydown", (e) => {
+                        this.handleDigitalHotkey(e);
+                    });
+
                     // 🧱 Inisialisasi Produk Pertama
                     this.products = @json($products ?? []);
                     this.hasMore = true;
@@ -6551,6 +6581,11 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             });
                         });
                         if (tab === 'physical') this.blurBarcodeIfIdle();
+                        if (tab === 'digital') this.resetDigitalFocus();
+                    });
+
+                    this.$watch('step', () => {
+                        if (this.activeTab === 'digital') this.resetDigitalFocus();
                     });
 
                     this.$watch('showOptionModal', (open) => {
@@ -6766,6 +6801,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             this.digitalBrands = data.brands || [];
                             this.digitalProducts = data.products;
                             this.digitalRules = data.rules;
+                            this.resetDigitalFocus();
                             console.log('%c✅ Digital data loaded successfully', 'color:#10b981', data);
                         } else {
                             console.error('⚠️ Gagal memuat data digital:', data);
@@ -7576,8 +7612,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 posTabHotkeyBlocked() {
                     return !!(this.showReview || this.showSuccess || this.showHistory || this.showHistoryDigital ||
                         this.showCloseBookModal || this.showOptionModal || this.showManualConfirm || this.showConfirmClose ||
-                        this.showDetailModal || this.nameEditing || this.moneyEditField || this.stockEditId ||
-                        this.editingTotal);
+                        this.showDetailModal || this.showDigitalReviewModal || this.nameEditing || this.moneyEditField ||
+                        this.stockEditId || this.editingTotal);
                 },
 
                 isPosTypingTarget(target) {
@@ -7599,6 +7635,176 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     clearTimeout(this._tabHotkeyTimer);
                     this._tabHotkeyTimer = null;
                     this._tabHotkeyKey = null;
+                },
+
+                setDigitalStep(next) {
+                    const body = document.querySelector('.pos-dig-body');
+                    if (body) body.__x_original_step = this.step;
+                    this.step = next;
+                },
+
+                getDigitalNavItems() {
+                    if (this.step === 1) return this.devices || [];
+                    if (this.step === 2) return this.selectedDevice?.apps || [];
+                    if (this.step === 3) return this.categoriesForSelectedApp || [];
+                    if (this.step === 4) return this.filteredBrandsForSelectedAppAndCategory || [];
+                    if (this.step === 5) return this.digitalProductsForSelectedCategoryAndApp || [];
+                    return [];
+                },
+
+                digitalGridCols() {
+                    const width = window.innerWidth || 0;
+                    if (this.step === 1) {
+                        if (width >= 1024) return 3;
+                        if (width >= 640) return 2;
+                        return 1;
+                    }
+                    if (width >= 1024) return 4;
+                    if (width >= 640) return 3;
+                    return 2;
+                },
+
+                resetDigitalFocus() {
+                    const items = this.getDigitalNavItems();
+                    let index = 0;
+                    if (this.step === 1 && this.selectedDevice) {
+                        index = items.findIndex(item => item.id === this.selectedDevice.id);
+                    } else if (this.step === 2 && this.selectedApp) {
+                        index = items.findIndex(item => item.id === this.selectedApp.id);
+                    } else if (this.step === 3 && this.selectedCategory) {
+                        index = items.findIndex(item => item.id === this.selectedCategory.id);
+                    } else if (this.step === 4 && this.selectedBrand) {
+                        index = items.findIndex(item => item.id === this.selectedBrand.id);
+                    } else if (this.step === 5 && this.selectedProduct) {
+                        index = items.findIndex(item => item.id === this.selectedProduct.id);
+                    }
+                    this.digitalFocusIndex = index >= 0 ? index : 0;
+                    this.$nextTick(() => this.scrollDigitalFocusIntoView());
+                },
+
+                scrollDigitalFocusIntoView() {
+                    const stepEl = document.querySelector(`.pos-digital [data-dig-step="${this.step}"]`);
+                    const card = stepEl ? stepEl.querySelector(`[data-dig-index="${this.digitalFocusIndex}"]`) : null;
+                    if (card && typeof card.scrollIntoView === 'function') {
+                        card.scrollIntoView({
+                            block: 'nearest',
+                            inline: 'nearest'
+                        });
+                    }
+                },
+
+                moveDigitalFocus(direction) {
+                    const items = this.getDigitalNavItems();
+                    if (!items.length) return;
+
+                    const cols = Math.max(1, this.digitalGridCols());
+                    let index = this.digitalFocusIndex;
+                    if (index < 0 || index >= items.length) index = 0;
+
+                    if (direction === 'left') index = Math.max(0, index - 1);
+                    if (direction === 'right') index = Math.min(items.length - 1, index + 1);
+                    if (direction === 'up') index = Math.max(0, index - cols);
+                    if (direction === 'down') {
+                        const next = index + cols;
+                        index = next < items.length ? next : items.length - 1;
+                    }
+
+                    this.digitalFocusIndex = index;
+                    this.$nextTick(() => this.scrollDigitalFocusIntoView());
+                },
+
+                chooseDigitalDevice(dev) {
+                    if (!dev) return;
+                    this.selectedDevice = dev;
+                    this.selectedApp = null;
+                    this.selectedCategory = null;
+                    this.selectedProduct = null;
+                    this.setDigitalStep(2);
+                },
+
+                chooseDigitalApp(app) {
+                    if (!app) return;
+                    this.selectedApp = app;
+                    this.selectedCategory = null;
+                    this.selectedProduct = null;
+                    this.setDigitalStep(3);
+                },
+
+                chooseDigitalCategory(cat) {
+                    if (!cat) return;
+                    this.selectedCategory = cat;
+                    this.selectedProduct = null;
+                    this.setDigitalStep(4);
+                },
+
+                chooseDigitalBrand(brand) {
+                    if (!brand) return;
+                    this.selectedBrand = brand;
+                    this.setDigitalStep(5);
+                },
+
+                chooseDigitalProduct(prod) {
+                    if (!prod) return;
+                    this.selectedProduct = prod;
+                    this.payment.total = parseInt(prod.base_price) || 0;
+                    this.payment.paid = this.payment.total;
+                    this.setDigitalStep(6);
+                },
+
+                selectDigitalFocused() {
+                    const items = this.getDigitalNavItems();
+                    const item = items[this.digitalFocusIndex];
+                    if (!item) return;
+                    if (this.step === 1) this.chooseDigitalDevice(item);
+                    else if (this.step === 2) this.chooseDigitalApp(item);
+                    else if (this.step === 3) this.chooseDigitalCategory(item);
+                    else if (this.step === 4) this.chooseDigitalBrand(item);
+                    else if (this.step === 5) this.chooseDigitalProduct(item);
+                },
+
+                handleDigitalHotkey(e) {
+                    if (this.activeTab !== 'digital') return;
+                    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+                    if (this.showDigitalReviewModal) {
+                        if (e.key !== 'Enter' || e.repeat || this.checkoutBusy) return;
+                        if (!this._payEnterReleased) return;
+                        e.preventDefault();
+                        this.confirmDigitalTransaction();
+                        return;
+                    }
+
+                    if (this.showHistoryDigital || this.showSuccess || this.showCloseBookModal || this.editingTotal ||
+                        this.checkoutBusy) return;
+                    if (this.isPosTypingTarget(e.target) || this.isPosTypingTarget(document.activeElement)) return;
+
+                    const arrowMap = {
+                        ArrowLeft: 'left',
+                        ArrowRight: 'right',
+                        ArrowUp: 'up',
+                        ArrowDown: 'down'
+                    };
+
+                    if (arrowMap[e.key]) {
+                        if (this.step < 1 || this.step > 5) return;
+                        e.preventDefault();
+                        this.moveDigitalFocus(arrowMap[e.key]);
+                        return;
+                    }
+
+                    if (e.key !== 'Enter' || e.repeat) return;
+
+                    if (this.step === 6) {
+                        e.preventDefault();
+                        this.openDigitalReview();
+                        if (this.showDigitalReviewModal) this._payEnterReleased = false;
+                        return;
+                    }
+
+                    if (this.step >= 1 && this.step <= 5) {
+                        e.preventDefault();
+                        this.selectDigitalFocused();
+                    }
                 },
 
                 handlePosTabHotkey(e) {
