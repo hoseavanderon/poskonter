@@ -3941,13 +3941,7 @@
                             <div class="relative" x-data="{ focused: false }">
                                 <input id="barcodeInput" type="text" placeholder="Scan barcode produk..."
                                     autocomplete="off" @focus="focused = true" @blur="focused = false"
-                                    @keydown.enter.prevent="
-                if (isScanning) { $event.target.value = ''; return; }
-                isScanning = true;
-                setTimeout(() => isScanning = false, 400);
-                handleBarcodeInput($event);
-                $event.target.value = '';
-            "
+                                    @keydown.enter.prevent="onBarcodeEnter($event)"
                                     class="pos-input w-full h-12 pl-11 pr-4 outline-none text-[15px] text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
                                     :class="focused ? 'border-neutral-900 dark:border-white' :
                                         'border-neutral-200 dark:border-neutral-800'"
@@ -6247,6 +6241,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 hoverLeft: '0px',
                 _hoverTimer: null,
                 cart: [],
+                _scanEnterAt: 0,
                 selectedCategoryPhysical: null,
                 showToast: false,
                 toastMsg: '',
@@ -6353,6 +6348,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             if (this.isScanning) return;
 
                             this.isScanning = true;
+                            this._scanEnterAt = Date.now();
                             setTimeout(() => this.isScanning = false, 400);
 
                             e.preventDefault();
@@ -6369,6 +6365,25 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         lastTime = now;
                     });
                     // === END AUTO BARCODE ===
+
+                    document.addEventListener("keydown", (e) => {
+                        if (e.key !== "Enter" || e.repeat) return;
+
+                        const target = e.target;
+                        if (target && target.id === "barcodeInput") return;
+
+                        const tag = (target && target.tagName ? target.tagName : "").toLowerCase();
+                        const typingElsewhere = target &&
+                            (tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable);
+                        if (typingElsewhere) return;
+
+                        if (this.activeTab !== "physical") return;
+                        if (!this.showReview && this.cart.length === 0) return;
+                        if (this._scanEnterAt && Date.now() - this._scanEnterAt < 500) return;
+
+                        e.preventDefault();
+                        this.handlePayEnter();
+                    });
 
                     // 🧱 Inisialisasi Produk Pertama
                     this.products = @json($products ?? []);
@@ -7264,6 +7279,42 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 get filteredProducts() {
                     if (!this.selectedCategoryPhysical) return this.products;
                     return this.products.filter(p => p.category_id === this.selectedCategoryPhysical.id);
+                },
+
+                onBarcodeEnter(event) {
+                    const value = (event.target.value || "").trim();
+
+                    if (!value) {
+                        this.handlePayEnter();
+                        return;
+                    }
+
+                    if (this.isScanning) {
+                        event.target.value = "";
+                        return;
+                    }
+
+                    this.isScanning = true;
+                    this._scanEnterAt = Date.now();
+                    setTimeout(() => this.isScanning = false, 400);
+                    this.handleBarcodeInput(event);
+                    event.target.value = "";
+                },
+
+                handlePayEnter() {
+                    if (this.activeTab !== "physical") return;
+                    if (this.checkoutBusy || this.showSuccess) return;
+                    if (this.showOptionModal || this.showHistory || this.showDetailModal || this.showCloseBookModal ||
+                        this.showConfirmClose || this.showHistoryDigital || this.showManualConfirm || this.stockEditId ||
+                        this.editingTotal) return;
+
+                    if (this.showReview) {
+                        this.confirmCheckout();
+                        return;
+                    }
+
+                    if (this.cart.length === 0) return;
+                    this.openReviewModal();
                 },
 
                 // ======== MODAL REVIEW FISIK ========
