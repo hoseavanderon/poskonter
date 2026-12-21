@@ -103,9 +103,19 @@
         window.setTimeout(showRoom, 1680);
     }
 
+    function buzz(kind) {
+        if (typeof navigator.vibrate !== 'function') return;
+        try {
+            if (kind === 'error') navigator.vibrate([24, 36, 24, 36, 36]);
+            else if (kind === 'ok') navigator.vibrate(18);
+            else navigator.vibrate(12);
+        } catch (error) {}
+    }
+
     function failPin() {
         lockScreen.classList.remove('is-ok');
         lockScreen.classList.add('is-wrong');
+        buzz('error');
         setStatus('PIN salah. Coba lagi.');
         window.setTimeout(function () {
             pin = '';
@@ -126,6 +136,7 @@
         }
 
         lockScreen.classList.add('is-ok');
+        buzz('ok');
         setStatus('PIN benar');
         post(config.unlockUrl, { pin: pin })
             .then(function (response) { return response.ok ? response.json() : null; })
@@ -497,12 +508,45 @@
         showReport.setAttribute('aria-selected', String(report));
     }
 
-    pinPad.addEventListener('click', function (event) {
-        var button = event.target.closest('button');
-        if (!button) return;
+    var ignoreClick = false;
+
+    function releasePad() {
+        pinPad.querySelectorAll('.is-pressed').forEach(function (button) {
+            button.classList.remove('is-pressed');
+        });
+    }
+
+    function pressPad(button) {
+        if (!button || busy) return;
+        button.classList.add('is-pressed');
+        buzz('tap');
         if (button.dataset.digit) addDigit(button.dataset.digit);
         if (button.dataset.action === 'back') backspace();
         if (button.dataset.action === 'clear') clearPin();
+    }
+
+    pinPad.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        var button = event.target.closest('button');
+        if (!button) return;
+        event.preventDefault();
+        ignoreClick = true;
+        pressPad(button);
+        window.setTimeout(function () { ignoreClick = false; }, 500);
+    });
+
+    pinPad.addEventListener('pointerup', releasePad);
+    pinPad.addEventListener('pointercancel', releasePad);
+    pinPad.addEventListener('pointerleave', releasePad);
+
+    pinPad.addEventListener('click', function (event) {
+        var button = event.target.closest('button');
+        if (!button) return;
+        if (ignoreClick) {
+            ignoreClick = false;
+            return;
+        }
+        pressPad(button);
     });
 
     document.addEventListener('keydown', function (event) {

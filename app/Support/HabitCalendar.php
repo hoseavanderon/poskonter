@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\SecretHabitMark;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 
 class HabitCalendar
@@ -46,67 +48,65 @@ class HabitCalendar
 
     public static function marks(): array
     {
-        if (! Storage::disk('local')->exists(self::FILE)) {
-            return [];
-        }
+        self::importLegacyFile();
 
-        return self::withFile(function (array $marks, $handle): array {
-            $clean = self::onlyAllowed($marks);
-            if ($clean !== $marks) {
-                self::write($handle, $clean);
+        $marks = [];
+
+        foreach (SecretHabitMark::query()->orderBy('marked_on')->get() as $row) {
+            $date = $row->marked_on?->toDateString();
+            if (! is_string($date) || ! in_array($row->status, ['main', 'off'], true)) {
+                continue;
             }
 
-            return $clean;
-        });
+            if (! self::contains($date)) {
+                continue;
+            }
+
+            $marks[$date] = $row->status;
+        }
+
+        ksort($marks);
+
+        return $marks;
     }
 
     public static function save(string $date, string $status): array
     {
-        $path = Storage::disk('local')->path(self::FILE);
-        $directory = dirname($path);
+        self::importLegacyFile();
 
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
+        if ($status === 'clear') {
+            SecretHabitMark::query()->whereDate('marked_on', $date)->delete();
+        } else {
+            SecretHabitMark::query()->updateOrCreate(
+                ['marked_on' => $date],
+                ['status' => $status]
+            );
         }
 
-        return self::withFile(function (array $marks, $handle) use ($date, $status): array {
-            $marks = self::onlyAllowed($marks);
-
-            if ($status === 'clear') {
-                unset($marks[$date]);
-            } else {
-                $marks[$date] = $status;
-            }
-
-            $marks = self::onlyAllowed($marks);
-            self::write($handle, $marks);
-
-            return $marks;
-        });
+        return self::marks();
     }
 
-    /**
-     * @param  callable(array<string, mixed>, resource): array<string, string>  $callback
-     * @return array<string, string>
-     */
-    private static function withFile(callable $callback): array
+    private static function importLegacyFile(): void
     {
-        $path = Storage::disk('local')->path(self::FILE);
-        $handle = fopen($path, 'c+');
-        flock($handle, LOCK_EX);
-
-        $raw = stream_get_contents($handle);
-        $marks = json_decode($raw ?: '{}', true);
-        if (! is_array($marks)) {
-            $marks = [];
+        if (! Storage::disk('local')->exists(self::FILE)) {
+            return;
         }
 
-        $result = $callback($marks, $handle);
+        $raw = json_decode(Storage::disk('local')->get(self::FILE) ?: '{}', true);
+        $clean = self::onlyAllowed(is_array($raw) ? $raw : []);
 
-        flock($handle, LOCK_UN);
-        fclose($handle);
+        foreach ($clean as $date => $status) {
+            try {
+                SecretHabitMark::query()->firstOrCreate(
+                    ['marked_on' => $date],
+                    ['status' => $status]
+                );
+            } catch (QueryException) {
+                // Another device already stored this date.
+            }
+        }
 
-        return $result;
+        Storage::disk('local')->move(self::FILE, self::FILE.'.imported');
     }
 
     /**
@@ -132,18 +132,6 @@ class HabitCalendar
         ksort($clean);
 
         return $clean;
-    }
-
-    /**
-     * @param  resource  $handle
-     * @param  array<string, string>  $marks
-     */
-    private static function write($handle, array $marks): void
-    {
-        ftruncate($handle, 0);
-        rewind($handle);
-        fwrite($handle, json_encode($marks));
-        fflush($handle);
     }
 
     public static function report(array $marks, ?Carbon $today = null): array

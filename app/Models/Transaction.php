@@ -15,6 +15,7 @@ class Transaction extends Model
         'dibayar',
         'kembalian',
         'nomor_nota',
+        'idempotency_key',
         'outlet_id',
         'is_lunas',
         'customer_id',

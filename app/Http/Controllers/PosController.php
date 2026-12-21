@@ -164,23 +164,41 @@ class PosController extends Controller
 
         $outletId = Auth::user()->outlet_id ?? 1;
         $isHutang = !empty($data['customer_id']);
+        $idempotencyKey = $this->checkoutKey($request);
+
+        if ($idempotencyKey) {
+            $existing = $this->existingProductCheckout($idempotencyKey, $outletId);
+            if ($existing) {
+                return $this->productCheckoutResponse($existing, $isHutang);
+            }
+        }
 
         // ===============================
         // 1️⃣ Simpan transaksi dulu TANPA nomor nota
         // ===============================
-        $transaction = \App\Models\Transaction::create([
-            'subtotal' => $data['subtotal'],
-            'dibayar' => $data['subtotal'],
-            'kembalian' => 0,
+        try {
+            $transaction = \App\Models\Transaction::create([
+                'subtotal' => $data['subtotal'],
+                'dibayar' => $data['subtotal'],
+                'kembalian' => 0,
 
-            // nanti diupdate
-            'nomor_nota' => null,
+                // nanti diupdate
+                'nomor_nota' => null,
+                'idempotency_key' => $idempotencyKey,
 
-            'outlet_id' => $outletId,
-            'is_lunas' => $isHutang ? 0 : 1,
-            'customer_id' => $data['customer_id'] ?? null,
-            'paid_at' => $isHutang ? null : now(),
-        ]);
+                'outlet_id' => $outletId,
+                'is_lunas' => $isHutang ? 0 : 1,
+                'customer_id' => $data['customer_id'] ?? null,
+                'paid_at' => $isHutang ? null : now(),
+            ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            $existing = $idempotencyKey ? $this->existingProductCheckout($idempotencyKey, $outletId) : null;
+            if ($existing) {
+                return $this->productCheckoutResponse($existing, $isHutang);
+            }
+
+            throw $e;
+        }
 
         // ===============================
         // 2️⃣ Generate nomor nota pakai ID (100% unik)
@@ -262,16 +280,7 @@ class PosController extends Controller
             }
         }
 
-        // ===============================
-        // Response
-        // ===============================
-        return response()->json([
-            'success' => true,
-            'message' => $isHutang
-                ? 'Transaksi berhasil dicatat sebagai utang pelanggan.'
-                : 'Transaksi tunai berhasil disimpan.',
-            'data' => $transaction,
-        ]);
+        return $this->productCheckoutResponse($transaction, $isHutang);
     }
 
 
@@ -424,23 +433,41 @@ class PosController extends Controller
         try {
             $outletId = Auth::user()->outlet_id ?? 1;
             $isHutang = !empty($validated['customer_id']);
+            $idempotencyKey = $this->checkoutKey($request);
+
+            if ($idempotencyKey) {
+                $existing = $this->existingDigitalCheckout($idempotencyKey, $outletId);
+                if ($existing) {
+                    return $this->digitalCheckoutResponse($existing, $isHutang);
+                }
+            }
 
             // Simpan ke tabel digital_transactions
-            $transaction = \App\Models\DigitalTransaction::create([
-                'digital_product_id' => $validated['digital_product_id'],
-                'digital_brand_id' => $validated['digital_brand_id'] ?? null,
-                'device_id' => $validated['device_id'],
-                'app_id' => $validated['app_id'],
-                'customer_id' => $validated['customer_id'] ?? null,
-                'nominal' => $validated['nominal'],
-                'harga_jual' => $validated['harga_jual'],
-                'subtotal' => $validated['subtotal'],
-                'dibayar' => $validated['total'],
-                'kembalian' => 0,
-                'total' => $validated['total'],
-                'outlet_id' => $outletId,
-                'paid_at' => $isHutang ? null : now(),
-            ]);
+            try {
+                $transaction = \App\Models\DigitalTransaction::create([
+                    'digital_product_id' => $validated['digital_product_id'],
+                    'digital_brand_id' => $validated['digital_brand_id'] ?? null,
+                    'device_id' => $validated['device_id'],
+                    'app_id' => $validated['app_id'],
+                    'customer_id' => $validated['customer_id'] ?? null,
+                    'nominal' => $validated['nominal'],
+                    'harga_jual' => $validated['harga_jual'],
+                    'subtotal' => $validated['subtotal'],
+                    'dibayar' => $validated['total'],
+                    'kembalian' => 0,
+                    'total' => $validated['total'],
+                    'outlet_id' => $outletId,
+                    'idempotency_key' => $idempotencyKey,
+                    'paid_at' => $isHutang ? null : now(),
+                ]);
+            } catch (\Illuminate\Database\QueryException $e) {
+                $existing = $idempotencyKey ? $this->existingDigitalCheckout($idempotencyKey, $outletId) : null;
+                if ($existing) {
+                    return $this->digitalCheckoutResponse($existing, $isHutang);
+                }
+
+                throw $e;
+            }
 
             // =======================================
             // 💡 Generate nomor nota DIGITAL unik
@@ -464,13 +491,7 @@ class PosController extends Controller
             $transaction->nomor_nota = $nomorNota;
             $transaction->save();
 
-            return response()->json([
-                'success' => true,
-                'message' => $isHutang
-                    ? 'Transaksi digital berhasil dicatat sebagai utang pelanggan.'
-                    : 'Transaksi digital tunai berhasil disimpan.',
-                'data' => $transaction,
-            ]);
+            return $this->digitalCheckoutResponse($transaction, $isHutang);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
@@ -908,6 +929,55 @@ class PosController extends Controller
         return response()->json([
             'stok' => $after,
             'stock' => $stock,
+        ]);
+    }
+
+    private function checkoutKey(Request $request): ?string
+    {
+        $key = trim((string) $request->input('idempotency_key', ''));
+
+        if ($key === '' || strlen($key) > 64) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    private function existingProductCheckout(string $key, int $outletId): ?\App\Models\Transaction
+    {
+        return \App\Models\Transaction::withTrashed()
+            ->where('outlet_id', $outletId)
+            ->where('idempotency_key', $key)
+            ->first();
+    }
+
+    private function existingDigitalCheckout(string $key, int $outletId): ?\App\Models\DigitalTransaction
+    {
+        return \App\Models\DigitalTransaction::withTrashed()
+            ->where('outlet_id', $outletId)
+            ->where('idempotency_key', $key)
+            ->first();
+    }
+
+    private function productCheckoutResponse(\App\Models\Transaction $transaction, bool $isHutang)
+    {
+        return response()->json([
+            'success' => true,
+            'message' => $isHutang
+                ? 'Transaksi berhasil dicatat sebagai utang pelanggan.'
+                : 'Transaksi tunai berhasil disimpan.',
+            'data' => $transaction,
+        ]);
+    }
+
+    private function digitalCheckoutResponse(\App\Models\DigitalTransaction $transaction, bool $isHutang)
+    {
+        return response()->json([
+            'success' => true,
+            'message' => $isHutang
+                ? 'Transaksi digital berhasil dicatat sebagai utang pelanggan.'
+                : 'Transaksi digital tunai berhasil disimpan.',
+            'data' => $transaction,
         ]);
     }
 

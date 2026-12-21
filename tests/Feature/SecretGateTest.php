@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Support\HabitCalendar;
 use Carbon\Carbon;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -13,11 +15,19 @@ class SecretGateTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        Schema::dropIfExists('secret_habit_marks');
+        Schema::create('secret_habit_marks', function (Blueprint $table) {
+            $table->id();
+            $table->date('marked_on')->unique();
+            $table->string('status', 8);
+            $table->timestamps();
+        });
     }
 
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        Schema::dropIfExists('secret_habit_marks');
         parent::tearDown();
     }
 
@@ -106,10 +116,29 @@ class SecretGateTest extends TestCase
         ]));
 
         $this->assertSame(['2026-12-10' => 'off'], HabitCalendar::marks());
-        $this->assertSame(
-            ['2026-12-10' => 'off'],
-            json_decode(Storage::disk('local')->get(HabitCalendar::FILE), true)
+        $this->assertTrue(
+            \App\Models\SecretHabitMark::query()->whereDate('marked_on', '2026-12-10')->where('status', 'off')->exists()
         );
+        $this->assertFalse(
+            \App\Models\SecretHabitMark::query()->whereDate('marked_on', '2026-12-01')->exists()
+        );
+        $this->assertFalse(Storage::disk('local')->exists(HabitCalendar::FILE));
+    }
+
+    public function test_a_saved_mark_is_shared_from_the_database(): void
+    {
+        Carbon::setTestNow('2026-12-12');
+        $this->postJson('/rahasia/buka', ['pin' => '8421'])->assertOk();
+
+        $this->postJson('/rahasia/catatan', [
+            'date' => '2026-12-12',
+            'status' => 'off',
+        ])->assertOk();
+
+        $this->assertTrue(
+            \App\Models\SecretHabitMark::query()->whereDate('marked_on', '2026-12-12')->where('status', 'off')->exists()
+        );
+        $this->assertSame('off', HabitCalendar::marks()['2026-12-12']);
     }
 
     public function test_a_future_day_cannot_be_marked(): void

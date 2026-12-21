@@ -4985,8 +4985,8 @@
                                                         </div>
                                                     </div>
                                                     <div class="mt-auto pt-3">
-                                                        <button @click="showDigitalReviewModal = true"
-                                                            :disabled="payment.paid < payment.total"
+                                                        <button @click="openDigitalReview()"
+                                                            :disabled="payment.paid < payment.total || checkoutBusy"
                                                             class="pos-dig-bayar w-full py-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition disabled:bg-gray-400 disabled:cursor-not-allowed dark:disabled:bg-gray-600">
                                                             <svg class="pos-ico w-5 h-5 inline mr-1">
                                                                 <use href="#pos-i-receipt"></use>
@@ -5046,7 +5046,7 @@
                                     <span>Riwayat</span>
                                 </button>
 
-                                <button @click="showManualConfirm = true"
+                                <button @click="openManualConfirm()"
                                     class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700
 text-white py-3 rounded-lg font-semibold text-sm transition">
                                     <i class="fa-solid fa-cash-register text-base"></i>
@@ -5100,14 +5100,15 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     {{-- Tombol --}}
                     <div class="flex justify-end gap-3 mt-6 pt-4">
-                        <button @click="showManualConfirm = false"
-                            class="px-5 py-2.5 rounded-lg bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition">
+                        <button @click="showManualConfirm = false" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition disabled:opacity-60 disabled:cursor-not-allowed">
                             <i class="fa-solid fa-times mr-1"></i> Batalkan
                         </button>
 
-                        <button @click="confirmManualCheckout()"
-                            class="px-5 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold shadow">
-                            <i class="fa-solid fa-check mr-1"></i> Konfirmasi
+                        <button @click="confirmManualCheckout()" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold shadow disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-check mr-1"></i>
+                            <span x-text="checkoutBusy ? 'Menyimpan...' : 'Konfirmasi'"></span>
                         </button>
                     </div>
 
@@ -5158,14 +5159,14 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     {{-- Tombol --}}
                     <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-300 dark:border-gray-700">
-                        <button @click="showReview = false; focusScanner()"
-                            class="px-5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition">
+                        <button @click="showReview = false; focusScanner()" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition disabled:opacity-60 disabled:cursor-not-allowed">
                             Batalkan
                         </button>
 
-                        <button @click="confirmCheckout()"
-                            class="px-5 py-2.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold">
-                            Bayar
+                        <button @click="confirmCheckout()" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-semibold disabled:opacity-60 disabled:cursor-not-allowed">
+                            <span x-text="checkoutBusy ? 'Menyimpan...' : 'Bayar'"></span>
                         </button>
                     </div>
 
@@ -5491,13 +5492,14 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     <!-- Tombol -->
                     <div class="flex justify-end gap-3 mt-6 pt-4">
-                        <button @click="showDigitalReviewModal = false"
-                            class="px-5 py-2.5 rounded-lg bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition">
+                        <button @click="showDigitalReviewModal = false" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg bg-gray-300 dark:bg-gray-700 text-gray-800 dark:text-gray-100 font-medium hover:bg-gray-400 dark:hover:bg-gray-600 transition disabled:opacity-60 disabled:cursor-not-allowed">
                             <i class="fa-solid fa-times mr-1"></i> Batalkan
                         </button>
-                        <button @click="showDigitalReviewModal = false; confirmDigitalTransaction()"
-                            class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow">
-                            <i class="fa-solid fa-check mr-1"></i> Konfirmasi Pembayaran
+                        <button @click="confirmDigitalTransaction()" :disabled="checkoutBusy"
+                            class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-check mr-1"></i>
+                            <span x-text="checkoutBusy ? 'Menyimpan...' : 'Konfirmasi Pembayaran'"></span>
                         </button>
                     </div>
 
@@ -6249,6 +6251,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 showToast: false,
                 toastMsg: '',
                 showReview: false,
+                checkoutBusy: false,
+                checkoutKey: '',
                 showSuccess: false,
                 showHistory: false,
                 showDetailModal: false,
@@ -7276,11 +7280,41 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     // Backend tetap butuh dibayar/kembalian; isi otomatis = total penjualan
                     this.payment.paid = this.payment.total;
+                    this.checkoutKey = this.newCheckoutKey();
                     this.showReview = true;
+                },
+
+                newCheckoutKey() {
+                    if (window.crypto && typeof crypto.randomUUID === 'function') {
+                        return crypto.randomUUID();
+                    }
+
+                    return 'pos-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+                },
+
+                beginCheckout() {
+                    if (this.checkoutBusy) return false;
+                    this.checkoutBusy = true;
+                    if (!this.checkoutKey) this.checkoutKey = this.newCheckoutKey();
+                    return true;
+                },
+
+                openDigitalReview() {
+                    if (this.checkoutBusy) return;
+                    this.checkoutKey = this.newCheckoutKey();
+                    this.showDigitalReviewModal = true;
+                },
+
+                openManualConfirm() {
+                    if (this.checkoutBusy) return;
+                    this.checkoutKey = this.newCheckoutKey();
+                    this.showManualConfirm = true;
                 },
 
                 // ======== CHECKOUT PRODUK FISIK (sinkron dengan backend) ========
                 async confirmCheckout() {
+                    if (!this.beginCheckout()) return;
+
                     try {
                         if (this.cart.length === 0) {
                             alert("Keranjang kosong.");
@@ -7302,6 +7336,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             dibayar: this.payment.total || this.total(),
                             kembalian: 0,
                             customer_id: this.selectedCustomer || null,
+                            idempotency_key: this.checkoutKey,
                         };
 
                         const res = await fetch("{{ route('pos.checkout') }}", {
@@ -7317,6 +7352,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         const result = await res.json();
 
                         if (res.ok && result.success) {
+                            this.checkoutKey = '';
 
                             // TUTUP MODAL
                             this.showReview = false;
@@ -7369,11 +7405,15 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     } catch (err) {
                         console.error("🔥 Error confirmCheckout:", err);
                         alert("Kesalahan saat memproses transaksi. Cek console untuk detail.");
+                    } finally {
+                        this.checkoutBusy = false;
                     }
                 },
 
                 // ======== CHECKOUT MANUAL / SERVICE ========
                 async confirmManualCheckout() {
+                    if (!this.beginCheckout()) return;
+
                     try {
 
                         if (!this.manualName || this.manualName.trim() === "") {
@@ -7404,6 +7444,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             dibayar: this.manualPrice,
                             kembalian: 0,
                             customer_id: this.selectedCustomer || null,
+                            idempotency_key: this.checkoutKey,
                         };
 
                         const res = await fetch("{{ route('pos.checkout') }}", {
@@ -7419,6 +7460,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         const result = await res.json();
 
                         if (res.ok && result.success) {
+                            this.checkoutKey = '';
                             this.showManualConfirm = false;
                             this.showSuccess = true;
 
@@ -7453,6 +7495,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     } catch (err) {
                         console.error("🔥 Error confirmManualCheckout:", err);
                         alert("Kesalahan jaringan, coba lagi.");
+                    } finally {
+                        this.checkoutBusy = false;
                     }
                 },
 
@@ -7496,6 +7540,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 // ======== CHECKOUT DIGITAL ========
                 async confirmDigitalTransaction() {
+                    if (!this.beginCheckout()) return;
+
                     try {
                         this.yooo();
                         const payload = {
@@ -7510,6 +7556,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             dibayar: this.payment.total,
                             kembalian: 0,
                             total: this.payment.total,
+                            idempotency_key: this.checkoutKey,
                         };
 
                         console.log('%c🚀 Sending Digital Checkout Payload:', 'color:#2563eb;font-weight:bold',
@@ -7539,6 +7586,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         console.log('%c🧭 Server Response:', 'color:#9333ea;font-weight:bold', result);
 
                         if (result.success) {
+                            this.checkoutKey = '';
+                            this.showDigitalReviewModal = false;
                             this.showSuccess = true;
                             this.lastTransaction = {
                                 total: payload.total,
@@ -7569,6 +7618,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     } catch (err) {
                         console.error('%c🔥 Exception saat mengirim transaksi:', 'color:#ef4444;font-weight:bold', err);
                         alert('Kesalahan jaringan atau error internal. Lihat console untuk detail.');
+                    } finally {
+                        this.checkoutBusy = false;
                     }
                 },
                 async loadDigitalTransactions() {

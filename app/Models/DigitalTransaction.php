@@ -23,6 +23,7 @@ class DigitalTransaction extends Model
         'kembalian',
         'total',
         'outlet_id',
+        'idempotency_key',
         'paid_at',
     ];
 
