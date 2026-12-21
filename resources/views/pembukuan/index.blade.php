@@ -778,6 +778,40 @@
                 color: #FF3B30;
             }
 
+            .ledger-trx-title.is-editing {
+                overflow: visible;
+                text-overflow: unset;
+                white-space: normal;
+            }
+
+            .ledger-inline-input {
+                width: min(100%, 280px);
+                min-width: 160px;
+                border: 1px solid #007AFF;
+                border-radius: 8px;
+                padding: 4px 8px;
+                font-size: 14px;
+                font-weight: 600;
+                color: #1D1D1F;
+                background: #FFFFFF;
+                outline: none;
+                user-select: text;
+                vertical-align: middle;
+            }
+
+            .ledger-inline-amt {
+                width: 140px;
+                min-width: 140px;
+                text-align: right;
+                font-weight: 700;
+            }
+
+            html.dark .ledger-inline-input {
+                background: #2C2C2E;
+                color: #F5F5F7;
+                border-color: #0A84FF;
+            }
+
             html.dark .ledger-trx-amt.is-in {
                 color: #30D158;
             }
@@ -1393,23 +1427,48 @@
                             <template x-if="filteredTransactions.length > 0">
                                 <template x-for="(t, tIdx) in filteredTransactions" :key="t.id">
                                     <div class="ledger-trx" :class="activeTransaction === t.id ? 'is-open' : ''"
-                                        :style="'--i:' + tIdx" :data-transaction-id="t.id"
-                                        @dblclick.prevent="openEdit(t)">
+                                        :style="'--i:' + tIdx" :data-transaction-id="t.id">
                                         <button type="button" @click="queueToggleTransaction(t.id)"
-                                            title="Klik dua kali untuk edit"
                                             class="w-full flex items-center justify-between text-left gap-3">
-                                            <div class="min-w-0">
-                                                <p class="ledger-trx-title truncate">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="ledger-trx-title truncate"
+                                                    :class="inlineEditId === t.id && inlineEditField === 'deskripsi' ? 'is-editing' : ''">
                                                     <span
                                                         x-text="new Date(t.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit' })"></span>
                                                     —
-                                                    <span class="ledger-data" x-text="t.deskripsi"></span>
+                                                    <span class="ledger-data"
+                                                        x-show="!(inlineEditId === t.id && inlineEditField === 'deskripsi')"
+                                                        title="Klik dua kali untuk ubah keterangan"
+                                                        @dblclick.prevent.stop="beginInlineEdit(t, 'deskripsi')"
+                                                        x-text="t.deskripsi"></span>
+                                                    <input type="text"
+                                                        class="ledger-inline-input"
+                                                        x-show="inlineEditId === t.id && inlineEditField === 'deskripsi'"
+                                                        x-model="inlineEditValue"
+                                                        @click.stop
+                                                        @mousedown.stop
+                                                        @keydown.enter.prevent="saveInlineEdit()"
+                                                        @keydown.escape.prevent="cancelInlineEdit()"
+                                                        @blur="saveInlineEdit()">
                                                 </p>
                                             </div>
                                             <div class="flex items-center gap-2 shrink-0">
                                                 <p class="ledger-trx-amt"
+                                                    x-show="!(inlineEditId === t.id && inlineEditField === 'nominal')"
                                                     :class="t.type === 'IN' ? 'is-in' : 'is-out'"
+                                                    title="Klik dua kali untuk ubah nominal"
+                                                    @dblclick.prevent.stop="beginInlineEdit(t, 'nominal')"
                                                     x-text="formatCurrency(t.nominal)"></p>
+                                                <input type="text" inputmode="numeric"
+                                                    class="ledger-inline-input ledger-inline-amt"
+                                                    x-show="inlineEditId === t.id && inlineEditField === 'nominal'"
+                                                    x-model="inlineEditValue"
+                                                    @click.stop
+                                                    @mousedown.stop
+                                                    @input="formatInlineNominal($event)"
+                                                    @keydown.enter.prevent="saveInlineEdit()"
+                                                    @keydown.escape.prevent="cancelInlineEdit()"
+                                                    @blur="saveInlineEdit()">
                                                 <svg xmlns="http://www.w3.org/2000/svg"
                                                     class="w-5 h-5 transform transition-transform duration-300"
                                                     :class="activeTransaction === t.id ?
@@ -1443,7 +1502,10 @@
 
                                             <div class="ledger-trx-detail-row">
                                                 <span class="k">Nominal</span>
-                                                <span class="v" x-text="formatCurrency(t.nominal)"></span>
+                                                <span class="v"
+                                                    title="Klik dua kali untuk ubah nominal"
+                                                    @dblclick.prevent.stop="beginInlineEdit(t, 'nominal')"
+                                                    x-text="formatCurrency(t.nominal)"></span>
                                             </div>
 
                                             <div class="ledger-trx-detail-row">
@@ -1579,6 +1641,10 @@
                 modalType: null,
                 editingId: null,
                 _trxClickTimer: null,
+                inlineEditId: null,
+                inlineEditField: null,
+                inlineEditValue: '',
+                inlineSaving: false,
                 form: {
                     deskripsi: '',
                     nominalRaw: 0,
@@ -1768,6 +1834,116 @@
                         nominalDisplay: '',
                         cashbook_wallet_id: this.wallets[1]?.id || ''
                     };
+                },
+
+                beginInlineEdit(transaction, field) {
+                    clearTimeout(this._trxClickTimer);
+                    this._trxClickTimer = null;
+                    this.inlineEditId = transaction.id;
+                    this.inlineEditField = field;
+                    this.inlineEditValue = field === 'nominal'
+                        ? String(parseInt(transaction.nominal, 10) || 0)
+                        : (transaction.deskripsi || '');
+                    this.$nextTick(() => {
+                        const inputs = document.querySelectorAll('.ledger-inline-input');
+                        const visible = [...inputs].find(el => el.offsetParent !== null);
+                        if (!visible) return;
+                        visible.focus();
+                        visible.select();
+                    });
+                },
+
+                cancelInlineEdit() {
+                    this.inlineEditId = null;
+                    this.inlineEditField = null;
+                    this.inlineEditValue = '';
+                    this.inlineSaving = false;
+                },
+
+                formatInlineNominal(e) {
+                    const raw = String(e.target.value || '').replace(/\D/g, '');
+                    this.inlineEditValue = raw;
+                },
+
+                async saveInlineEdit() {
+                    if (!this.inlineEditId || !this.inlineEditField || this.inlineSaving) return;
+
+                    const transaction = this.transactions.find(t => Number(t.id) === Number(this.inlineEditId));
+                    if (!transaction) {
+                        this.cancelInlineEdit();
+                        return;
+                    }
+
+                    let deskripsi = String(transaction.deskripsi || '').trim();
+                    let nominal = parseInt(transaction.nominal, 10) || 0;
+
+                    if (this.inlineEditField === 'deskripsi') {
+                        deskripsi = String(this.inlineEditValue || '').trim();
+                        if (!deskripsi) {
+                            this.showToast('Keterangan wajib diisi.', 'error');
+                            return;
+                        }
+                    } else {
+                        nominal = parseInt(String(this.inlineEditValue || '').replace(/\D/g, ''), 10) || 0;
+                        if (nominal < 1) {
+                            this.showToast('Nominal wajib diisi.', 'error');
+                            return;
+                        }
+                    }
+
+                    if (deskripsi === String(transaction.deskripsi || '').trim() &&
+                        nominal === (parseInt(transaction.nominal, 10) || 0)) {
+                        this.cancelInlineEdit();
+                        return;
+                    }
+
+                    this.inlineSaving = true;
+
+                    try {
+                        const response = await fetch(`{{ url('cashbook') }}/${transaction.id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            },
+                            body: JSON.stringify({
+                                deskripsi,
+                                nominal,
+                                cashbook_wallet_id: transaction.cashbook_wallet_id,
+                            }),
+                        });
+
+                        if (!response.ok) {
+                            this.showToast('Gagal mengubah transaksi.', 'error');
+                            this.inlineSaving = false;
+                            return;
+                        }
+
+                        const saved = await response.json();
+                        transaction.deskripsi = saved.deskripsi;
+                        transaction.nominal = parseFloat(saved.nominal);
+                        transaction.cashbook_wallet_id = parseInt(saved.cashbook_wallet_id);
+                        this.recalculateWallets();
+                        this.cancelInlineEdit();
+                        this.showToast('Transaksi berhasil diubah!', 'success');
+                        this.playSuccessSound();
+                    } catch (e) {
+                        console.error('Error:', e);
+                        this.showToast('Terjadi kesalahan koneksi.', 'error');
+                        this.inlineSaving = false;
+                    }
+                },
+
+                playSuccessSound() {
+                    try {
+                        if (!this._successSound) {
+                            this._successSound = new Audio(@json(asset('sounds/applepay.mp3')));
+                        }
+                        this._successSound.pause();
+                        this._successSound.currentTime = 0;
+                        this._successSound.play().catch(() => {});
+                    } catch (e) {}
                 },
 
                 openEdit(transaction) {

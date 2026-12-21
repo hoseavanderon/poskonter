@@ -4744,7 +4744,7 @@
                                     <template x-if="s === 2">
                                         <div data-dig-step="2">
                                             <div class="flex items-center justify-between mb-3">
-                                                <button @click="$el.parentNode.parentNode.__x_original_step = 2; step = 1"
+                                                <button @click="goBackDigitalStep()"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
                                                     <svg class="pos-ico w-4 h-4">
                                                         <use href="#pos-i-arrow-left"></use>
@@ -4793,7 +4793,7 @@
                                     <template x-if="s === 3">
                                         <div data-dig-step="3">
                                             <div class="flex items-center justify-between mb-3">
-                                                <button @click="$el.parentNode.parentNode.__x_original_step = 3; step = 2"
+                                                <button @click="goBackDigitalStep()"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
                                                     <svg class="pos-ico w-4 h-4">
                                                         <use href="#pos-i-arrow-left"></use>
@@ -4833,7 +4833,7 @@
                                     <template x-if="s === 4">
                                         <div data-dig-step="4">
                                             <div class="flex items-center justify-between mb-3">
-                                                <button @click="$el.parentNode.parentNode.__x_original_step = 4; step = 3"
+                                                <button @click="goBackDigitalStep()"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
                                                     <svg class="pos-ico w-4 h-4">
                                                         <use href="#pos-i-arrow-left"></use>
@@ -4884,7 +4884,7 @@
                                     <template x-if="s === 5">
                                         <div data-dig-step="5">
                                             <div class="flex items-center justify-between mb-3">
-                                                <button @click="$el.parentNode.parentNode.__x_original_step = 4; step = 3"
+                                                <button @click="goBackDigitalStep()"
                                                     class="text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition">
                                                     <span class="inline-flex items-center gap-1"><svg
                                                             class="pos-ico w-4 h-4">
@@ -4935,7 +4935,7 @@
                                     <template x-if="s === 6">
                                         <div>
                                             <div class="flex items-center justify-between mb-2">
-                                                <button @click="$el.parentNode.parentNode.__x_original_step = 5; step = 4"
+                                                <button @click="goBackDigitalStep()"
                                                     class="pos-dig-back text-sm text-gray-600 dark:text-gray-300 hover:text-blue-600 transition inline-flex items-center gap-1">
                                                     <svg class="pos-ico w-4 h-4">
                                                         <use href="#pos-i-arrow-left"></use>
@@ -7751,6 +7751,17 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.setDigitalStep(6);
                 },
 
+                goBackDigitalStep() {
+                    if (this.showDigitalReviewModal) {
+                        if (!this.checkoutBusy) this.showDigitalReviewModal = false;
+                        return;
+                    }
+                    if (this.step <= 1) return;
+
+                    const previous = this.step === 6 ? 5 : this.step - 1;
+                    this.setDigitalStep(previous);
+                },
+
                 selectDigitalFocused() {
                     const items = this.getDigitalNavItems();
                     const item = items[this.digitalFocusIndex];
@@ -7767,6 +7778,11 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     if (e.ctrlKey || e.altKey || e.metaKey) return;
 
                     if (this.showDigitalReviewModal) {
+                        if (e.key === 'Backspace' && !e.repeat) {
+                            e.preventDefault();
+                            this.goBackDigitalStep();
+                            return;
+                        }
                         if (e.key !== 'Enter' || e.repeat || this.checkoutBusy) return;
                         if (!this._payEnterReleased) return;
                         e.preventDefault();
@@ -7789,6 +7805,12 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         if (this.step < 1 || this.step > 5) return;
                         e.preventDefault();
                         this.moveDigitalFocus(arrowMap[e.key]);
+                        return;
+                    }
+
+                    if (e.key === 'Backspace' && !e.repeat) {
+                        e.preventDefault();
+                        this.goBackDigitalStep();
                         return;
                     }
 
