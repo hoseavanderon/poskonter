@@ -127,6 +127,46 @@ class PembukuanController extends Controller
         return response()->json($cashbook, 201);
     }
 
+    public function update(Request $request, $id)
+    {
+        $outletId = Auth::user()->outlet_id;
+
+        $cashbook = Cashbook::where('id', $id)
+            ->where('outlet_id', $outletId)
+            ->firstOrFail();
+
+        $data = json_decode($request->getContent(), true) ?: $request->all();
+
+        $validated = validator($data, [
+            'deskripsi' => 'required|string|max:255',
+            'nominal' => 'required|numeric|min:1',
+            'cashbook_wallet_id' => [
+                'required',
+                'integer',
+                function ($attribute, $value, $fail) use ($outletId) {
+                    $belongsToOutlet = CashbookWallet::where('id', $value)
+                        ->where('outlet_id', $outletId)
+                        ->exists();
+
+                    if (!$belongsToOutlet) {
+                        $fail('Wallet tidak termasuk outlet ini.');
+                    }
+                },
+            ],
+        ])->validate();
+
+        $cashbook->update($validated);
+
+        return response()->json([
+            'id' => $cashbook->id,
+            'cashbook_wallet_id' => (int) $cashbook->cashbook_wallet_id,
+            'deskripsi' => $cashbook->deskripsi,
+            'type' => $cashbook->type,
+            'nominal' => (float) $cashbook->nominal,
+            'created_at' => $cashbook->created_at->format('Y-m-d H:i:s'),
+        ]);
+    }
+
     public function destroy($id)
     {
         $outletId = Auth::user()->outlet_id;

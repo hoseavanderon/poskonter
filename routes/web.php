@@ -74,6 +74,7 @@ Route::middleware([
     // ===================================================
     Route::get('/pembukuan', [PembukuanController::class, 'index'])->name('pembukuan');
     Route::post('/cashbook', [PembukuanController::class, 'store'])->name('cashbooks.store');
+    Route::put('/cashbook/{id}', [PembukuanController::class, 'update'])->name('cashbook.update');
     Route::delete('/cashbook/{id}', [PembukuanController::class, 'destroy'])->name('cashbook.destroy');
 
     // ===================================================

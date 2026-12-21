@@ -4208,18 +4208,22 @@
                         </div>
                     </template>
 
-                    <div x-show="showToast" x-cloak x-transition:enter="transition ease-out duration-300"
-                        x-transition:enter-start="opacity-0 -translate-y-2"
-                        x-transition:enter-end="opacity-100 translate-y-0"
-                        x-transition:leave="transition ease-in duration-200"
-                        x-transition:leave-start="opacity-100 translate-y-0"
-                        x-transition:leave-end="opacity-0 -translate-y-2"
-                        class="fixed right-6 z-[9999] pointer-events-auto" style="top: calc(var(--app-header-h) + 0.75rem);">
-                        <div
-                            class="bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2 rounded-lg text-sm font-semibold">
-                            <span x-text="toastMsg"></span>
+                    <template x-teleport="body">
+                        <div x-show="showToast" x-cloak x-transition:enter="transition ease-out duration-300"
+                            x-transition:enter-start="opacity-0 -translate-y-2"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            x-transition:leave="transition ease-in duration-200"
+                            x-transition:leave-start="opacity-100 translate-y-0"
+                            x-transition:leave-end="opacity-0 -translate-y-2"
+                            class="fixed right-6 z-[9999] pointer-events-auto" style="top: calc(var(--app-header-h) + 0.75rem);">
+                            <div class="px-4 py-2 rounded-lg text-sm font-semibold"
+                                :class="toastSuccess
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900'">
+                                <span x-text="toastMsg"></span>
+                            </div>
                         </div>
-                    </div>
+                    </template>
 
                     <aside class="pos-panel-divider w-[300px] xl:w-[340px] shrink-0 flex flex-col overflow-hidden">
                         <div class="px-4 pt-4 pb-3 shrink-0">
@@ -6301,7 +6305,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
         function posApp() {
             return {
                 // ======== STATE GLOBAL ========
-                activeTab: 'physical', // 'physical' | 'digital'
+                activeTab: 'physical', // 'physical' | 'digital' | 'manual'
+                _tabHotkeyTimer: null,
+                _tabHotkeyKey: null,
                 transitioning: false,
 
                 // ======== WIZARD PRODUK DIGITAL ========
@@ -6349,6 +6355,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 selectedCategoryPhysical: null,
                 showToast: false,
                 toastMsg: '',
+                toastSuccess: false,
+                _toastTimer: null,
+                _successSound: null,
                 showReview: false,
                 checkoutBusy: false,
                 checkoutKey: '',
@@ -6491,6 +6500,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     document.addEventListener("keyup", (e) => {
                         if (e.key === "Enter") this._payEnterReleased = true;
+                    });
+
+                    document.addEventListener("keydown", (e) => {
+                        this.handlePosTabHotkey(e);
                     });
 
                     // 🧱 Inisialisasi Produk Pertama
@@ -7238,6 +7251,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     const raw = String(this.moneyEditValue ?? '').replace(/\D/g, '');
                     if (raw === '') {
+                        this.toastSuccess = false;
                         this.toastMsg = field === 'modal' ? 'Isi modal.' : 'Isi harga jual.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7267,6 +7281,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {
+                            this.toastSuccess = false;
                             this.toastMsg = data.message || (field === 'modal' ? 'Modal gagal diubah.' : 'Harga jual gagal diubah.');
                             this.showToast = true;
                             setTimeout(() => this.showToast = false, 2500);
@@ -7288,10 +7303,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             this.updatePaymentTotals();
                         }
                         this.cancelMoneyEdit();
-                        this.toastMsg = field === 'modal' ? 'Modal diubah.' : 'Harga jual diubah.';
-                        this.showToast = true;
-                        setTimeout(() => this.showToast = false, 2000);
+                        this.notifyEditSuccess(field === 'modal' ? 'Modal diubah.' : 'Harga jual diubah.');
                     } catch (e) {
+                        this.toastSuccess = false;
                         this.toastMsg = field === 'modal' ? 'Modal gagal diubah.' : 'Harga jual gagal diubah.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7311,6 +7325,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     const next = String(this.nameEditValue ?? '').replace(/\s+/g, ' ').trim();
                     if (!next) {
+                        this.toastSuccess = false;
                         this.toastMsg = 'Isi nama barang.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7338,6 +7353,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {
+                            this.toastSuccess = false;
                             this.toastMsg = data.message || 'Nama gagal diubah.';
                             this.showToast = true;
                             setTimeout(() => this.showToast = false, 2500);
@@ -7354,11 +7370,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         });
                         this.saveCart();
                         this.cancelNameEdit();
-                        this.toastMsg = 'Nama diubah.';
-                        this.showToast = true;
-                        setTimeout(() => this.showToast = false, 2000);
+                        this.notifyEditSuccess('Nama diubah.');
                     } catch (e) {
                         product.name = previous;
+                        this.toastSuccess = false;
                         this.toastMsg = 'Nama gagal diubah.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7386,6 +7401,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     const raw = String(this.stockEditValue ?? '').replace(/\D/g, '');
                     if (raw === '') {
+                        this.toastSuccess = false;
                         this.toastMsg = 'Isi jumlah stok.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7400,6 +7416,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     const reserved = this.reservedStock(product, opt.id);
                     if (next < reserved) {
+                        this.toastSuccess = false;
                         this.toastMsg = `Stok tidak boleh lebih kecil dari ${reserved} pcs yang sudah di keranjang.`;
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7423,6 +7440,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         });
                         const data = await res.json().catch(() => ({}));
                         if (!res.ok) {
+                            this.toastSuccess = false;
                             this.toastMsg = data.message || 'Stok gagal diubah.';
                             this.showToast = true;
                             setTimeout(() => this.showToast = false, 2500);
@@ -7435,10 +7453,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             this.hoverProduct = product;
                         }
                         this.cancelStockEdit();
-                        this.toastMsg = 'Stok diubah.';
-                        this.showToast = true;
-                        setTimeout(() => this.showToast = false, 2000);
+                        this.notifyEditSuccess('Stok diubah.');
                     } catch (e) {
+                        this.toastSuccess = false;
                         this.toastMsg = 'Stok gagal diubah.';
                         this.showToast = true;
                         setTimeout(() => this.showToast = false, 2500);
@@ -7598,6 +7615,74 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     setTimeout(() => this.isScanning = false, 400);
                     this.handleBarcodeInput(event);
                     event.target.value = "";
+                },
+
+                posTabHotkeyBlocked() {
+                    return !!(this.showReview || this.showSuccess || this.showHistory || this.showHistoryDigital ||
+                        this.showCloseBookModal || this.showOptionModal || this.showManualConfirm || this.showConfirmClose ||
+                        this.showDetailModal || this.nameEditing || this.moneyEditField || this.stockEditId ||
+                        this.editingTotal);
+                },
+
+                isPosTypingTarget(target) {
+                    if (!target) return false;
+                    if (target.isContentEditable) return true;
+                    const tag = (target.tagName || '').toLowerCase();
+                    if (tag === 'textarea' || tag === 'select') return true;
+                    if (tag !== 'input') return false;
+                    return target.id !== 'barcodeInput';
+                },
+
+                activatePosTabByNumber(key) {
+                    const tab = key === '1' ? 'physical' : key === '2' ? 'digital' : key === '3' ? 'manual' : null;
+                    if (!tab) return;
+                    this.activeTab = tab;
+                },
+
+                cancelPosTabHotkey() {
+                    clearTimeout(this._tabHotkeyTimer);
+                    this._tabHotkeyTimer = null;
+                    this._tabHotkeyKey = null;
+                },
+
+                handlePosTabHotkey(e) {
+                    const key = e.key;
+                    const isTabKey = key === '1' || key === '2' || key === '3';
+
+                    if (!isTabKey) {
+                        if (this._tabHotkeyTimer) this.cancelPosTabHotkey();
+                        return;
+                    }
+
+                    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+                    if (this.posTabHotkeyBlocked()) return;
+                    if (this.isPosTypingTarget(e.target) || this.isPosTypingTarget(document.activeElement)) return;
+
+                    const barcode = document.getElementById('barcodeInput');
+                    const onBarcode = !!(barcode && (e.target === barcode || document.activeElement === barcode));
+
+                    if (onBarcode) {
+                        if (barcode.value !== '') {
+                            this.cancelPosTabHotkey();
+                            return;
+                        }
+
+                        this.cancelPosTabHotkey();
+                        this._tabHotkeyKey = key;
+                        this._tabHotkeyTimer = setTimeout(() => {
+                            const pending = this._tabHotkeyKey;
+                            this._tabHotkeyTimer = null;
+                            this._tabHotkeyKey = null;
+                            if (!pending || this.posTabHotkeyBlocked()) return;
+                            if (barcode.value !== pending) return;
+                            barcode.value = '';
+                            this.activatePosTabByNumber(pending);
+                        }, 140);
+                        return;
+                    }
+
+                    e.preventDefault();
+                    this.activatePosTabByNumber(key);
                 },
 
                 handlePayEnter() {
@@ -8177,9 +8262,31 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.showDeleteConfirm = true;
                 },
 
+                playSuccessSound() {
+                    try {
+                        if (!this._successSound) {
+                            this._successSound = new Audio(@json(asset('sounds/applepay.mp3')));
+                        }
+                        this._successSound.pause();
+                        this._successSound.currentTime = 0;
+                        this._successSound.play().catch(() => {});
+                    } catch (e) {}
+                },
+
+                notifyEditSuccess(message) {
+                    this.toastSuccess = true;
+                    this.toastMsg = message;
+                    this.showToast = true;
+                    this.playSuccessSound();
+                    clearTimeout(this._toastTimer);
+                    this._toastTimer = setTimeout(() => {
+                        this.showToast = false;
+                        this.toastSuccess = false;
+                    }, 2500);
+                },
+
                 async yooo() {
-                    const sound = new Audio(@json(asset('sounds/applepay.mp3')));
-                    sound.play().catch(() => {});
+                    this.playSuccessSound();
                 },
 
                 async deleteTransaction(trx) {
@@ -8277,9 +8384,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 finalizeCheckout() {
-                    // 🔊 play sound
-                    const sound = new Audio(@json(asset('sounds/applepay.mp3')));
-                    sound.play().catch(() => {});
+                    this.playSuccessSound();
 
                     // Kosongkan keranjang TANPA mengubah stok di UI
                     this.cart = [];

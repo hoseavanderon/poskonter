@@ -840,6 +840,7 @@
                 border-top: 1px solid rgba(60, 60, 67, 0.10);
                 display: flex;
                 justify-content: flex-end;
+                gap: 8px;
             }
 
             html.dark .ledger-trx-detail-actions {
@@ -847,6 +848,7 @@
                 border-top-color: rgba(84, 84, 88, 0.45);
             }
 
+            .ledger-trx-edit,
             .ledger-trx-delete {
                 display: inline-flex;
                 align-items: center;
@@ -856,19 +858,41 @@
                 font-size: 13px;
                 font-weight: 600;
                 border: 0;
-                background: #FF3B30;
-                color: #FFFFFF;
                 transition:
                     background-color 200ms ease,
                     transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
             }
 
-            .ledger-trx-delete:hover {
-                background: #E0352B;
+            .ledger-trx-edit {
+                background: #E8F1FF;
+                color: #007AFF;
             }
 
+            .ledger-trx-edit:hover {
+                background: #D6E7FF;
+            }
+
+            .ledger-trx-edit:active,
             .ledger-trx-delete:active {
                 transform: scale(0.97);
+            }
+
+            html.dark .ledger-trx-edit {
+                background: rgba(10, 132, 255, 0.18);
+                color: #0A84FF;
+            }
+
+            html.dark .ledger-trx-edit:hover {
+                background: rgba(10, 132, 255, 0.28);
+            }
+
+            .ledger-trx-delete {
+                background: #FF3B30;
+                color: #FFFFFF;
+            }
+
+            .ledger-trx-delete:hover {
+                background: #E0352B;
             }
 
             html.dark .ledger-trx-delete {
@@ -1184,7 +1208,7 @@
                         <div class="mb-5 text-center">
                             <h2 class="text-xl font-bold"
                                 :class="modalType === 'IN' ? 'text-[color:var(--accent)]' : 'text-[#AF52DE]'"
-                                x-text="modalType === 'IN' ? 'Tambah Pemasukan' : 'Tambah Pengeluaran'"></h2>
+                                x-text="editingId ? 'Edit Transaksi' : (modalType === 'IN' ? 'Tambah Pemasukan' : 'Tambah Pengeluaran')"></h2>
                             <p class="text-sm mt-1" style="color: var(--text-muted)">
                                 Lengkapi detail pembukuan di bawah ini
                             </p>
@@ -1423,7 +1447,17 @@
                                                 <span class="v" x-text="t.type === 'IN' ? 'Masuk' : 'Keluar'"></span>
                                             </div>
 
+                                            <div class="ledger-trx-detail-row">
+                                                <span class="k">Wallet</span>
+                                                <span class="v" x-text="walletName(t.cashbook_wallet_id)"></span>
+                                            </div>
+
                                             <div class="ledger-trx-detail-actions">
+                                                <button type="button" @click="openEdit(t)"
+                                                    class="ledger-trx-edit">
+                                                    <x-heroicon-o-pencil-square class="w-4 h-4" />
+                                                    Edit
+                                                </button>
                                                 <button type="button" @click="requestDelete(t.id)"
                                                     class="ledger-trx-delete">
                                                     <x-heroicon-o-trash class="w-4 h-4" />
@@ -1543,6 +1577,7 @@
                 ],
                 showModal: false,
                 modalType: null,
+                editingId: null,
                 form: {
                     deskripsi: '',
                     nominalRaw: 0,
@@ -1710,18 +1745,38 @@
                     this.activeTransaction = this.activeTransaction === id ? null : id;
                 },
 
+                walletName(id) {
+                    return this.wallets.find(w => Number(w.id) === Number(id))?.name || '-';
+                },
+
                 openModal(type) {
+                    this.editingId = null;
                     this.modalType = type;
                     this.showModal = true;
                     this.form = {
                         deskripsi: '',
                         nominal: '',
+                        nominalDisplay: '',
                         cashbook_wallet_id: this.wallets[1]?.id || ''
+                    };
+                },
+
+                openEdit(transaction) {
+                    this.editingId = transaction.id;
+                    this.modalType = transaction.type;
+                    this.showModal = true;
+                    const nominal = parseInt(transaction.nominal, 10) || 0;
+                    this.form = {
+                        deskripsi: transaction.deskripsi || '',
+                        nominal,
+                        nominalDisplay: 'Rp ' + new Intl.NumberFormat('id-ID').format(nominal),
+                        cashbook_wallet_id: transaction.cashbook_wallet_id
                     };
                 },
 
                 closeModal() {
                     this.showModal = false;
+                    this.editingId = null;
                 },
 
                 formatNominal(e) {
@@ -1874,11 +1929,17 @@
                         return;
                     }
 
+                    const isEdit = !!this.editingId;
+                    const url = isEdit
+                        ? `{{ url('cashbook') }}/${this.editingId}`
+                        : '{{ route('cashbooks.store') }}';
+
                     try {
-                        const response = await fetch('{{ route('cashbooks.store') }}', {
-                            method: 'POST',
+                        const response = await fetch(url, {
+                            method: isEdit ? 'PUT' : 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
+                                'Accept': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
                             },
                             body: JSON.stringify({
@@ -1890,76 +1951,39 @@
                         });
 
                         if (response.ok) {
-                            const newData = await response.json(); // 🆕 Ambil data baru dari response
+                            const saved = await response.json();
 
-                            // 🆕 Tambahkan ke daftar transaksi
-                            this.transactions.unshift({
-                                id: newData.id,
-                                deskripsi: newData.deskripsi,
-                                nominal: parseFloat(newData.nominal),
-                                type: newData.type,
-                                cashbook_wallet_id: parseInt(newData.cashbook_wallet_id),
-                                created_at: newData.created_at,
-                            });
-
-                            // 🆕 Update saldo total
-                            if (newData.type === 'IN') {
-                                this.totalSaldo += parseFloat(newData.nominal);
+                            if (isEdit) {
+                                const current = this.transactions.find(t => Number(t.id) === Number(saved.id));
+                                if (current) {
+                                    current.deskripsi = saved.deskripsi;
+                                    current.nominal = parseFloat(saved.nominal);
+                                    current.cashbook_wallet_id = parseInt(saved.cashbook_wallet_id);
+                                }
+                                this.recalculateWallets();
+                                this.showToast('Transaksi berhasil diubah!', 'success');
                             } else {
-                                this.totalSaldo -= parseFloat(newData.nominal);
+                                this.transactions.unshift({
+                                    id: saved.id,
+                                    deskripsi: saved.deskripsi,
+                                    nominal: parseFloat(saved.nominal),
+                                    type: saved.type,
+                                    cashbook_wallet_id: parseInt(saved.cashbook_wallet_id),
+                                    created_at: saved.created_at,
+                                });
+                                this.recalculateWallets();
+                                this.showToast('Transaksi berhasil disimpan!', 'success');
                             }
 
-                            // 🆕 Update saldo wallet yang bersangkutan
-                            const targetWallet = this.wallets.find(w => w.id == newData.cashbook_wallet_id);
-                            if (targetWallet) {
-                                const currentBalance = parseFloat(targetWallet.balance) || 0;
-                                const amount = parseFloat(newData.nominal) || 0;
-
-                                // Update saldo wallet spesifik
-                                if (newData.type === 'IN') {
-                                    targetWallet.balance = currentBalance + amount;
-                                } else {
-                                    targetWallet.balance = currentBalance - amount;
-                                }
-
-                                targetWallet.note = 'Aktif';
-                            }
-
-                            // 🆕 Update saldo wallet "Semua Wallet" (gabungan)
-                            const mainWallet = this.wallets.find(w => w.id === 0);
-                            if (mainWallet) {
-                                const mainBalance = parseFloat(mainWallet.balance) || 0;
-                                const amount = parseFloat(newData.nominal) || 0;
-                                if (newData.type === 'IN') {
-                                    mainWallet.balance = mainBalance + amount;
-                                } else {
-                                    mainWallet.balance = mainBalance - amount;
-                                }
-                            }
-
-                            // 🆕 Update total saldo global
-                            const totalInWallets = this.wallets
-                                .filter(w => w.id !== 0)
-                                .reduce((sum, w) => sum + (parseFloat(w.balance) || 0), 0);
-
-                            this.totalSaldo = totalInWallets;
-                            this.lastUpdated = new Date().toLocaleString('id-ID', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                            });
-
-                            this.showToast('Transaksi berhasil disimpan!', 'success');
                             this.closeModal();
                             this.form = {
                                 deskripsi: '',
                                 nominal: '',
+                                nominalDisplay: '',
                                 cashbook_wallet_id: ''
                             };
                         } else {
-                            this.showToast('Gagal menyimpan transaksi.', 'error');
+                            this.showToast(isEdit ? 'Gagal mengubah transaksi.' : 'Gagal menyimpan transaksi.', 'error');
                         }
                     } catch (e) {
                         console.error('Error:', e);
