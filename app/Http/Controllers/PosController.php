@@ -963,6 +963,39 @@ class PosController extends Controller
         ]);
     }
 
+    public function updateProductPrice(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'field' => ['required', 'in:modal,jual'],
+            'amount' => ['required', 'integer', 'min:0', 'max:999999999'],
+        ], [
+            'field.in' => 'Kolom harga tidak valid.',
+            'amount.required' => 'Isi nominal harga.',
+            'amount.integer' => 'Harga harus berupa angka.',
+            'amount.min' => 'Harga tidak boleh kurang dari 0.',
+            'amount.max' => 'Harga terlalu besar.',
+        ]);
+
+        $product = Product::query()
+            ->where('id', $data['product_id'])
+            ->where('outlet_id', Auth::user()->outlet_id)
+            ->first();
+
+        if (!$product) {
+            return response()->json(['message' => 'Barang tidak ditemukan.'], 404);
+        }
+
+        $product->update([
+            $data['field'] => (string) $data['amount'],
+        ]);
+
+        return response()->json([
+            'modal' => $this->moneyToInt($product->modal),
+            'price' => $this->moneyToInt($product->jual),
+        ]);
+    }
+
     private function checkoutKey(Request $request): ?string
     {
         $key = trim((string) $request->input('idempotency_key', ''));

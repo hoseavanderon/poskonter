@@ -356,6 +356,44 @@
             color: var(--pos-text);
         }
 
+        .pos-product-hover-money {
+            cursor: text;
+            border-bottom: 1px dashed transparent;
+        }
+
+        .pos-product-hover-money:hover {
+            border-bottom-color: var(--pos-text-muted);
+        }
+
+        .pos-product-hover-modal strong.pos-product-hover-money {
+            display: inline-block;
+        }
+
+        .pos-product-hover-money-input {
+            border: 0;
+            border-bottom: 1px solid var(--accent);
+            background: transparent;
+            color: var(--pos-text);
+            font: inherit;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .pos-product-hover-modal .pos-product-hover-money-input {
+            display: block;
+            width: 100%;
+            margin-top: 2px;
+            padding: 0;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .pos-product-hover-row .pos-product-hover-money-input {
+            width: 118px;
+            text-align: right;
+        }
+
         .pos-product-hover-row {
             display: flex;
             align-items: center;
@@ -4090,12 +4128,36 @@
 
                             <div class="pos-product-hover-modal">
                                 <span>Modal</span>
-                                <strong x-text="formatRupiah(hoverProduct?.modal)"></strong>
+                                <template x-if="moneyEditField === 'modal'">
+                                    <input class="pos-product-hover-money-input" type="text" inputmode="numeric"
+                                        x-model="moneyEditValue" data-pos-keep-focus="1"
+                                        @keydown.enter.prevent="saveMoneyEdit()"
+                                        @keydown.escape.prevent="cancelMoneyEdit()"
+                                        @blur="saveMoneyEdit()"
+                                        @click.stop>
+                                </template>
+                                <template x-if="moneyEditField !== 'modal'">
+                                    <strong class="pos-product-hover-money" title="Klik dua kali untuk ubah modal"
+                                        @dblclick.prevent.stop="beginMoneyEdit('modal')"
+                                        x-text="formatRupiah(hoverProduct?.modal)"></strong>
+                                </template>
                             </div>
 
                             <div class="pos-product-hover-row">
                                 <span>Harga jual</span>
-                                <strong x-text="formatRupiah(hoverProduct?.price)"></strong>
+                                <template x-if="moneyEditField === 'price'">
+                                    <input class="pos-product-hover-money-input" type="text" inputmode="numeric"
+                                        x-model="moneyEditValue" data-pos-keep-focus="1"
+                                        @keydown.enter.prevent="saveMoneyEdit()"
+                                        @keydown.escape.prevent="cancelMoneyEdit()"
+                                        @blur="saveMoneyEdit()"
+                                        @click.stop>
+                                </template>
+                                <template x-if="moneyEditField !== 'price'">
+                                    <strong class="pos-product-hover-money" title="Klik dua kali untuk ubah harga jual"
+                                        @dblclick.prevent.stop="beginMoneyEdit('price')"
+                                        x-text="formatRupiah(hoverProduct?.price)"></strong>
+                                </template>
                             </div>
                             <div class="pos-product-hover-row">
                                 <span>Untung / pcs</span>
@@ -6275,6 +6337,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 nameEditing: false,
                 nameEditValue: '',
                 nameSaving: false,
+                moneyEditField: null,
+                moneyEditValue: '',
+                moneySaving: false,
                 hoverTop: '0px',
                 hoverLeft: '0px',
                 _hoverTimer: null,
@@ -6873,7 +6938,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 productDetailBusy() {
-                    return !!(this.stockEditId || this.stockSaving || this.nameEditing || this.nameSaving);
+                    return !!(this.stockEditId || this.stockSaving || this.nameEditing || this.nameSaving || this.moneyEditField || this.moneySaving);
                 },
 
                 trackProductHover(event) {
@@ -7101,7 +7166,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 beginStockEdit(attributeId) {
                     const product = this.hoverProduct;
-                    if (!product) return;
+                    if (!product || this.nameEditing || this.moneyEditField) return;
                     const opt = (product.attribute_values || []).find(v => String(v.id) === String(attributeId));
                     if (!opt) return;
                     clearTimeout(this._hoverTimer);
@@ -7122,7 +7187,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 beginNameEdit() {
                     const product = this.hoverProduct;
-                    if (!product || this.stockEditId || this.nameSaving) return;
+                    if (!product || this.stockEditId || this.nameSaving || this.moneyEditField) return;
                     clearTimeout(this._hoverTimer);
                     this.nameEditValue = product.name || '';
                     this.nameEditing = true;
@@ -7138,6 +7203,101 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 cancelNameEdit() {
                     this.nameEditing = false;
                     this.nameEditValue = '';
+                },
+
+                beginMoneyEdit(field) {
+                    const product = this.hoverProduct;
+                    if (!product || this.stockEditId || this.nameEditing || this.moneySaving) return;
+                    if (field !== 'modal' && field !== 'price') return;
+                    clearTimeout(this._hoverTimer);
+                    this.moneyEditField = field;
+                    this.moneyEditValue = String(Number(product[field] || 0));
+                    this.clearProductSelection();
+                    this.$nextTick(() => {
+                        const input = document.querySelector('.pos-product-hover-money-input');
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                cancelMoneyEdit() {
+                    this.moneyEditField = null;
+                    this.moneyEditValue = '';
+                },
+
+                async saveMoneyEdit() {
+                    if (!this.moneyEditField || this.moneySaving) return;
+                    const field = this.moneyEditField;
+                    const product = this.products.find(p => this.hoverProduct && String(p.id) === String(this.hoverProduct.id))
+                        || this.hoverProduct;
+                    if (!product) {
+                        this.cancelMoneyEdit();
+                        return;
+                    }
+
+                    const raw = String(this.moneyEditValue ?? '').replace(/\D/g, '');
+                    if (raw === '') {
+                        this.toastMsg = field === 'modal' ? 'Isi modal.' : 'Isi harga jual.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+
+                    const next = Number(raw);
+                    if (next === Number(product[field] || 0)) {
+                        this.cancelMoneyEdit();
+                        return;
+                    }
+
+                    this.moneySaving = true;
+                    try {
+                        const res = await fetch("{{ route('pos.productPrice') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify({
+                                product_id: product.id,
+                                field: field === 'modal' ? 'modal' : 'jual',
+                                amount: next,
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.toastMsg = data.message || (field === 'modal' ? 'Modal gagal diubah.' : 'Harga jual gagal diubah.');
+                            this.showToast = true;
+                            setTimeout(() => this.showToast = false, 2500);
+                            return;
+                        }
+
+                        product.modal = Number(data.modal);
+                        product.price = Number(data.price);
+                        if (this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
+                            this.hoverProduct.modal = product.modal;
+                            this.hoverProduct.price = product.price;
+                        }
+                        if (field === 'price') {
+                            this.cart.forEach(item => {
+                                if (String(item.id) !== String(product.id)) return;
+                                item.price = product.price;
+                            });
+                            this.saveCart();
+                            this.updatePaymentTotals();
+                        }
+                        this.cancelMoneyEdit();
+                        this.toastMsg = field === 'modal' ? 'Modal diubah.' : 'Harga jual diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2000);
+                    } catch (e) {
+                        this.toastMsg = field === 'modal' ? 'Modal gagal diubah.' : 'Harga jual gagal diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                    } finally {
+                        this.moneySaving = false;
+                    }
                 },
 
                 async saveNameEdit() {
@@ -7445,7 +7605,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     if (this.checkoutBusy || this.showSuccess) return;
                     if (this.showOptionModal || this.showHistory || this.showDetailModal || this.showCloseBookModal ||
                         this.showConfirmClose || this.showHistoryDigital || this.showManualConfirm || this.stockEditId ||
-                        this.nameEditing || this.editingTotal) return;
+                        this.nameEditing || this.moneyEditField || this.editingTotal) return;
 
                     if (this.showReview) {
                         if (!this._payEnterReleased) return;

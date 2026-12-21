@@ -60,6 +60,66 @@ class PosStockTest extends TestCase
         ]);
     }
 
+    public function test_cashier_can_change_modal_and_selling_price_from_the_pos(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-price', [
+                'product_id' => $productId,
+                'field' => 'modal',
+                'amount' => 1500000,
+            ])
+            ->assertOk()
+            ->assertJson([
+                'modal' => 1500000,
+                'price' => 1699000,
+            ]);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-price', [
+                'product_id' => $productId,
+                'field' => 'jual',
+                'amount' => 1750000,
+            ])
+            ->assertOk()
+            ->assertJson([
+                'modal' => 1500000,
+                'price' => 1750000,
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'modal' => '1500000',
+            'jual' => '1750000',
+        ]);
+    }
+
+    public function test_product_price_of_another_outlet_cannot_be_changed(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1, outletName: 'Lain');
+
+        $home = DB::table('outlets')->insertGetId([
+            'name' => 'Utama',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $user->update(['outlet_id' => $home]);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-price', [
+                'product_id' => $productId,
+                'field' => 'jual',
+                'amount' => 1,
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'jual' => '1699000',
+        ]);
+    }
+
     public function test_product_name_of_another_outlet_cannot_be_changed(): void
     {
         [$user, $productId] = $this->seedStock(2, 1, outletName: 'Lain');
