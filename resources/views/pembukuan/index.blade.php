@@ -718,6 +718,8 @@
                 padding: 16px 18px;
                 border: 1px solid rgba(0, 0, 0, 0.06);
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+                cursor: pointer;
+                user-select: none;
                 transition:
                     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
                     box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1391,8 +1393,10 @@
                             <template x-if="filteredTransactions.length > 0">
                                 <template x-for="(t, tIdx) in filteredTransactions" :key="t.id">
                                     <div class="ledger-trx" :class="activeTransaction === t.id ? 'is-open' : ''"
-                                        :style="'--i:' + tIdx" :data-transaction-id="t.id">
-                                        <button type="button" @click="toggleTransaction(t.id)"
+                                        :style="'--i:' + tIdx" :data-transaction-id="t.id"
+                                        @dblclick.prevent="openEdit(t)">
+                                        <button type="button" @click="queueToggleTransaction(t.id)"
+                                            title="Klik dua kali untuk edit"
                                             class="w-full flex items-center justify-between text-left gap-3">
                                             <div class="min-w-0">
                                                 <p class="ledger-trx-title truncate">
@@ -1453,12 +1457,8 @@
                                             </div>
 
                                             <div class="ledger-trx-detail-actions">
-                                                <button type="button" @click="openEdit(t)"
-                                                    class="ledger-trx-edit">
-                                                    <x-heroicon-o-pencil-square class="w-4 h-4" />
-                                                    Edit
-                                                </button>
                                                 <button type="button" @click="requestDelete(t.id)"
+                                                    @dblclick.stop
                                                     class="ledger-trx-delete">
                                                     <x-heroicon-o-trash class="w-4 h-4" />
                                                     Hapus Transaksi
@@ -1578,6 +1578,7 @@
                 showModal: false,
                 modalType: null,
                 editingId: null,
+                _trxClickTimer: null,
                 form: {
                     deskripsi: '',
                     nominalRaw: 0,
@@ -1745,6 +1746,14 @@
                     this.activeTransaction = this.activeTransaction === id ? null : id;
                 },
 
+                queueToggleTransaction(id) {
+                    clearTimeout(this._trxClickTimer);
+                    this._trxClickTimer = setTimeout(() => {
+                        this._trxClickTimer = null;
+                        this.toggleTransaction(id);
+                    }, 220);
+                },
+
                 walletName(id) {
                     return this.wallets.find(w => Number(w.id) === Number(id))?.name || '-';
                 },
@@ -1762,6 +1771,8 @@
                 },
 
                 openEdit(transaction) {
+                    clearTimeout(this._trxClickTimer);
+                    this._trxClickTimer = null;
                     this.editingId = transaction.id;
                     this.modalType = transaction.type;
                     this.showModal = true;
