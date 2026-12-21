@@ -4003,10 +4003,10 @@
                                 <input id="barcodeInput" type="text" placeholder="Scan barcode produk..."
                                     autocomplete="off" @focus="focused = true" @blur="focused = false"
                                     @keydown.enter.prevent="onBarcodeEnter($event)"
+                                    @keydown.tab="onBarcodeTab($event)"
                                     class="pos-input w-full h-12 pl-11 pr-4 outline-none text-[15px] text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
                                     :class="focused ? 'border-neutral-900 dark:border-white' :
-                                        'border-neutral-200 dark:border-neutral-800'"
-                                    autofocus>
+                                        'border-neutral-200 dark:border-neutral-800'">
                                 <div class="absolute left-3.5 top-3.5 pointer-events-none"
                                     :class="focused ? 'text-neutral-900 dark:text-white' : 'text-neutral-400'">
                                     <svg class="pos-ico w-5 h-5">
@@ -6308,6 +6308,12 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 activeTab: 'physical', // 'physical' | 'digital' | 'manual'
                 _tabHotkeyTimer: null,
                 _tabHotkeyKey: null,
+                _scanBuffer: '',
+                _scanLastAt: 0,
+                _scanBurst: false,
+                _scanLeakTarget: null,
+                _scanLeakValue: '',
+                _scanFlushTimer: null,
                 transitioning: false,
 
                 // ======== WIZARD PRODUK DIGITAL ========
@@ -6415,6 +6421,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 // ======== INIT UTAMA ========
                 async init() {
+                    if (this._posAppInitialized) return;
+                    this._posAppInitialized = true;
+
                     const lebihMq = window.matchMedia('(max-width: 768px)');
                     const syncLebihInput = () => { this.lebihAsNumber = lebihMq.matches; };
                     syncLebihInput();
@@ -6435,48 +6444,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.loadCart();
 
                     // === AUTO BARCODE SCANNER ===
-                    let buffer = "";
-                    let lastTime = Date.now();
-
                     document.addEventListener("keydown", (e) => {
-                        const target = e.target;
-                        const tag = (target && target.tagName ? target.tagName : '').toLowerCase();
-
-                        // #barcodeInput sudah punya @keydown.enter → jangan proses lagi di sini
-                        // (tanpa ini, 1 scan = 2 pcs)
-                        if (target && target.id === 'barcodeInput') return;
-
-                        const typingElsewhere = target &&
-                            (tag === 'input' || tag === 'textarea' || tag === 'select' || target
-                                .isContentEditable);
-
-                        if (typingElsewhere) return;
-
-                        const now = Date.now();
-                        const diff = now - lastTime;
-                        if (diff > 50) buffer = "";
-                        if (e.key.length === 1) buffer += e.key;
-
-                        if (e.key === "Enter" && buffer.length > 3) {
-                            if (this.isScanning) return;
-
-                            this.isScanning = true;
-                            this._scanEnterAt = Date.now();
-                            setTimeout(() => this.isScanning = false, 400);
-
-                            e.preventDefault();
-                            const code = buffer.trim();
-                            buffer = "";
-
-                            this.handleBarcodeInput({
-                                target: {
-                                    value: code
-                                }
-                            });
-                            this.focusScanner();
-                        }
-                        lastTime = now;
-                    });
+                        this.handleGlobalBarcodeScan(e);
+                    }, true);
                     // === END AUTO BARCODE ===
 
                     document.addEventListener("keydown", (e) => {
@@ -6580,7 +6550,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                 });
                             });
                         });
-                        if (tab === 'physical') this.focusScanner();
+                        if (tab === 'physical') this.blurBarcodeIfIdle();
                     });
 
                     this.$watch('showOptionModal', (open) => {
@@ -6611,7 +6581,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         }
                     });
 
-                    this.focusScanner();
+                    this.blurBarcodeIfIdle();
 
                     // sync paid dengan total() ketika cart berubah, kecuali saat sedang edit manual
                     this.$watch(() => this.total(), (newTotal) => {
@@ -6677,26 +6647,12 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this._histLockOn = false;
                 },
 
-                focusScanner() {
-                    if (this.activeTab !== 'physical') return;
-                    if (this.showOptionModal || this.showReview || this.showSuccess || this.showHistory || this
-                        .showCloseBookModal) return;
+                focusScanner() {},
 
+                blurBarcodeIfIdle() {
                     this.$nextTick(() => {
                         const el = document.getElementById('barcodeInput');
-                        if (!el) return;
-
-                        const active = document.activeElement;
-                        if (active && active !== el && (
-                                active.id === 'searchInput' ||
-                                active.id === 'totalInput' ||
-                                active.getAttribute?.('data-pos-keep-focus') ||
-                                (this.$refs.totalInput && active === this.$refs.totalInput)
-                            )) {
-                            return;
-                        }
-
-                        el.focus();
+                        if (el && document.activeElement === el) el.blur();
                     });
                 },
 
@@ -7605,16 +7561,16 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         return;
                     }
 
-                    if (this.isScanning) {
-                        event.target.value = "";
-                        return;
-                    }
-
-                    this.isScanning = true;
                     this._scanEnterAt = Date.now();
-                    setTimeout(() => this.isScanning = false, 400);
                     this.handleBarcodeInput(event);
                     event.target.value = "";
+                },
+
+                onBarcodeTab(event) {
+                    const value = (event.target.value || "").trim();
+                    if (!value) return;
+                    event.preventDefault();
+                    this.onBarcodeEnter(event);
                 },
 
                 posTabHotkeyBlocked() {
@@ -7657,32 +7613,164 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
                     if (this.posTabHotkeyBlocked()) return;
                     if (this.isPosTypingTarget(e.target) || this.isPosTypingTarget(document.activeElement)) return;
+                    if (this._scanBurst || (this._scanBuffer && this._scanBuffer.length > 1)) {
+                        this.cancelPosTabHotkey();
+                        return;
+                    }
 
                     const barcode = document.getElementById('barcodeInput');
                     const onBarcode = !!(barcode && (e.target === barcode || document.activeElement === barcode));
 
-                    if (onBarcode) {
-                        if (barcode.value !== '') {
-                            this.cancelPosTabHotkey();
-                            return;
-                        }
-
+                    if (onBarcode && barcode.value !== '' && barcode.value !== key) {
                         this.cancelPosTabHotkey();
-                        this._tabHotkeyKey = key;
-                        this._tabHotkeyTimer = setTimeout(() => {
-                            const pending = this._tabHotkeyKey;
-                            this._tabHotkeyTimer = null;
-                            this._tabHotkeyKey = null;
-                            if (!pending || this.posTabHotkeyBlocked()) return;
-                            if (barcode.value !== pending) return;
-                            barcode.value = '';
-                            this.activatePosTabByNumber(pending);
-                        }, 140);
                         return;
                     }
 
+                    this.cancelPosTabHotkey();
+                    this._tabHotkeyKey = key;
+                    this._tabHotkeyTimer = setTimeout(() => {
+                        const pending = this._tabHotkeyKey;
+                        this._tabHotkeyTimer = null;
+                        this._tabHotkeyKey = null;
+                        if (!pending || this.posTabHotkeyBlocked()) return;
+                        if (this._scanBurst || (this._scanBuffer && this._scanBuffer.length > 1)) return;
+                        if (onBarcode && barcode && barcode.value !== '' && barcode.value !== pending) return;
+                        if (onBarcode && barcode) barcode.value = '';
+                        this.activatePosTabByNumber(pending);
+                    }, 140);
+                },
+
+                scanEventTime(e) {
+                    if (e && typeof e.timeStamp === 'number' && e.timeStamp > 0) return e.timeStamp;
+                    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+                },
+
+                scanCharFromEvent(e) {
+                    if (e.key && e.key.length === 1) return e.key;
+
+                    const code = String(e.code || '');
+                    if (/^Digit[0-9]$/.test(code) || /^Numpad[0-9]$/.test(code)) return code.slice(-1);
+                    if (/^Key[A-Z]$/.test(code)) return e.shiftKey ? code.slice(-1) : code.slice(-1).toLowerCase();
+
+                    const keyCode = e.keyCode || e.which || 0;
+                    if (keyCode >= 48 && keyCode <= 57) return String.fromCharCode(keyCode);
+                    if (keyCode >= 96 && keyCode <= 105) return String(keyCode - 96);
+                    if (keyCode >= 65 && keyCode <= 90) {
+                        const letter = String.fromCharCode(keyCode);
+                        return e.shiftKey ? letter : letter.toLowerCase();
+                    }
+                    return '';
+                },
+
+                isScanTerminator(e) {
+                    return e.key === 'Enter' || e.key === 'Tab' || e.key === 'NumpadEnter' ||
+                        e.keyCode === 13 || e.keyCode === 9;
+                },
+
+                clearScanFlush() {
+                    if (!this._scanFlushTimer) return;
+                    clearTimeout(this._scanFlushTimer);
+                    this._scanFlushTimer = null;
+                },
+
+                scheduleScanFlush() {
+                    this.clearScanFlush();
+                    this._scanFlushTimer = setTimeout(() => {
+                        this._scanFlushTimer = null;
+                        const code = String(this._scanBuffer || '').trim();
+                        if (!(code.length >= 8 && this._scanBurst)) return;
+                        this._scanBuffer = '';
+                        this._scanBurst = false;
+                        this.restoreScanLeak();
+                        this.cancelPosTabHotkey();
+                        this.consumeScannedBarcode(code);
+                    }, 180);
+                },
+
+                finishBufferedScan(e) {
+                    const code = String(this._scanBuffer || '').trim();
+                    const recent = !this._scanLastAt || (this.scanEventTime(e) - this._scanLastAt) < 400;
+                    const ready = code.length > 3 && this._scanBurst && recent;
+                    this.clearScanFlush();
+                    this._scanBuffer = '';
+                    this._scanBurst = false;
+                    if (!ready) return false;
+
                     e.preventDefault();
-                    this.activatePosTabByNumber(key);
+                    e.stopPropagation();
+                    this.restoreScanLeak();
+                    this.cancelPosTabHotkey();
+                    this.consumeScannedBarcode(code);
+                    return true;
+                },
+
+                handleGlobalBarcodeScan(e) {
+                    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+                    const target = e.target;
+                    if (target && target.id === 'barcodeInput') return;
+
+                    const typing = this.isPosTypingTarget(target) || this.isPosTypingTarget(document.activeElement);
+
+                    if (this.isScanTerminator(e)) {
+                        this.finishBufferedScan(e);
+                        return;
+                    }
+
+                    const char = this.scanCharFromEvent(e);
+                    if (!char) return;
+
+                    const now = this.scanEventTime(e);
+                    const maxGap = typing ? 70 : 140;
+                    const rapid = this._scanLastAt && (now - this._scanLastAt) <= maxGap;
+                    if (!rapid) {
+                        this.clearScanFlush();
+                        this._scanBuffer = char;
+                        this._scanBurst = false;
+                        const leakTarget = this.isPosTypingTarget(target) ? target :
+                            (this.isPosTypingTarget(document.activeElement) ? document.activeElement : null);
+                        this._scanLeakTarget = leakTarget;
+                        this._scanLeakValue = leakTarget ? String(leakTarget.value || '') : '';
+                    } else {
+                        this._scanBuffer += char;
+                        this._scanBurst = true;
+                        this.cancelPosTabHotkey();
+                        if (!typing) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }
+                        this.scheduleScanFlush();
+                    }
+                    this._scanLastAt = now;
+                },
+
+                restoreScanLeak() {
+                    const target = this._scanLeakTarget;
+                    const previous = this._scanLeakValue;
+                    this._scanLeakTarget = null;
+                    this._scanLeakValue = '';
+                    if (!target || typeof previous !== 'string') return;
+                    if (String(target.value || '') === previous) return;
+                    target.value = previous;
+                    target.dispatchEvent(new Event('input', { bubbles: true }));
+                },
+
+                consumeScannedBarcode(code) {
+                    if (!code || this.checkoutBusy) return;
+                    if (this.showHistory || this.showHistoryDigital || this.showCloseBookModal || this.showSuccess) return;
+
+                    this._scanEnterAt = Date.now();
+
+                    if (this.activeTab !== 'physical') this.activeTab = 'physical';
+
+                    const barcode = document.getElementById('barcodeInput');
+                    if (barcode) barcode.value = '';
+
+                    this.handleBarcodeInput({
+                        target: {
+                            value: code
+                        }
+                    });
                 },
 
                 handlePayEnter() {
@@ -8562,7 +8650,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this._barcodeLock = code;
                     setTimeout(() => {
                         if (this._barcodeLock === code) this._barcodeLock = null;
-                    }, 500);
+                    }, 120);
 
                     // 1️⃣ Cari di produk lokal dulu
                     let found = this.products.find(p => String(p.code) === String(code));
