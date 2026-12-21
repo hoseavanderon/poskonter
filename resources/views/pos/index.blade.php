@@ -5093,9 +5093,11 @@
                                                             <!-- EDIT MODE -->
                                                             <template x-if="editingTotal">
                                                                 <input type="text" inputmode="numeric"
-                                                                    x-ref="totalInput" @input="formatTotalInput($event)"
+                                                                    x-ref="digitalTotalInput"
+                                                                    @input="formatTotalInput($event)"
                                                                     @blur="editingTotal = false"
-                                                                    @keydown.enter="$el.blur()"
+                                                                    @keydown.enter.prevent.stop="confirmDigitalPriceEdit()"
+                                                                    @keydown.backspace="onDigitalPriceBackspace($event)"
                                                                     class="w-full text-left text-3xl font-bold border border-blue-400 bg-white dark:bg-gray-700
                                                                     text-blue-600 dark:text-blue-300 rounded-lg px-2 py-1 focus:ring-2 focus:ring-blue-500
                                                                     outline-none transition"
@@ -6581,11 +6583,25 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             });
                         });
                         if (tab === 'physical') this.blurBarcodeIfIdle();
-                        if (tab === 'digital') this.resetDigitalFocus();
+                        if (tab !== 'digital') this.editingTotal = false;
+                        if (tab === 'digital') {
+                            this.resetDigitalFocus();
+                            if (this.step === 6) this.$nextTick(() => this.beginDigitalPriceEdit());
+                        }
                     });
 
                     this.$watch('step', () => {
-                        if (this.activeTab === 'digital') this.resetDigitalFocus();
+                        if (this.activeTab !== 'digital') return;
+                        this.resetDigitalFocus();
+                        if (this.step === 6) this.$nextTick(() => this.beginDigitalPriceEdit());
+                        else this.editingTotal = false;
+                    });
+
+                    this.$watch('showDigitalReviewModal', (open) => {
+                        if (!open && this.activeTab === 'digital' && this.step === 6 && !this.showSuccess &&
+                            !this.checkoutBusy) {
+                            this.$nextTick(() => this.beginDigitalPriceEdit());
+                        }
                     });
 
                     this.$watch('showOptionModal', (open) => {
@@ -6605,13 +6621,13 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.$watch('editingTotal', (value) => {
                         if (value === true) {
                             this.$nextTick(() => {
-                                if (this.$refs.totalInput) {
-                                    this.$refs.totalInput.value =
-                                        new Intl.NumberFormat("id-ID").format(this.payment.total);
-
-                                    this.$refs.totalInput.focus();
-                                    this.$refs.totalInput.select();
-                                }
+                                const input = this.activeTab === 'digital'
+                                    ? this.$refs.digitalTotalInput
+                                    : this.$refs.totalInput;
+                                if (!input) return;
+                                input.value = new Intl.NumberFormat("id-ID").format(this.payment.total);
+                                input.focus();
+                                input.select();
                             });
                         }
                     });
@@ -7749,6 +7765,48 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     this.payment.total = parseInt(prod.base_price) || 0;
                     this.payment.paid = this.payment.total;
                     this.setDigitalStep(6);
+                    this.$nextTick(() => this.beginDigitalPriceEdit());
+                },
+
+                beginDigitalPriceEdit() {
+                    if (this.activeTab !== 'digital' || this.step !== 6 || this.showDigitalReviewModal) return;
+                    this.editingTotal = true;
+                    this.$nextTick(() => {
+                        const input = this.$refs.digitalTotalInput;
+                        if (!input) return;
+                        input.value = new Intl.NumberFormat("id-ID").format(this.payment.total);
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                commitDigitalPriceInput() {
+                    const input = this.$refs.digitalTotalInput;
+                    if (input) {
+                        const raw = String(input.value || '').replace(/\D/g, '');
+                        this.payment.total = Number(raw || 0);
+                    }
+                    this.payment.paid = this.payment.total;
+                    this.editingTotal = false;
+                },
+
+                confirmDigitalPriceEdit() {
+                    if (this.checkoutBusy || this.showDigitalReviewModal) return;
+                    this.commitDigitalPriceInput();
+                    this.openDigitalReview();
+                    if (this.showDigitalReviewModal) this._payEnterReleased = false;
+                },
+
+                onDigitalPriceBackspace(e) {
+                    const input = e.target;
+                    if (!input) return;
+                    const value = String(input.value || '');
+                    const allSelected = input.selectionStart === 0 && input.selectionEnd === value.length;
+                    if (!allSelected) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.editingTotal = false;
+                    this.goBackDigitalStep();
                 },
 
                 goBackDigitalStep() {
@@ -7758,6 +7816,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     }
                     if (this.step <= 1) return;
 
+                    this.editingTotal = false;
                     const previous = this.step === 6 ? 5 : this.step - 1;
                     this.setDigitalStep(previous);
                 },
@@ -7790,9 +7849,13 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         return;
                     }
 
-                    if (this.showHistoryDigital || this.showSuccess || this.showCloseBookModal || this.editingTotal ||
-                        this.checkoutBusy) return;
-                    if (this.isPosTypingTarget(e.target) || this.isPosTypingTarget(document.activeElement)) return;
+                    if (this.showHistoryDigital || this.showSuccess || this.showCloseBookModal || this.checkoutBusy) return;
+
+                    const editingDigitalPrice = this.editingTotal && this.step === 6;
+                    if (this.editingTotal && !editingDigitalPrice) return;
+                    if (!editingDigitalPrice &&
+                        (this.isPosTypingTarget(e.target) || this.isPosTypingTarget(document.activeElement))) return;
+                    if (editingDigitalPrice && e.key !== 'Enter' && e.key !== 'Backspace') return;
 
                     const arrowMap = {
                         ArrowLeft: 'left',
@@ -7809,6 +7872,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     }
 
                     if (e.key === 'Backspace' && !e.repeat) {
+                        if (editingDigitalPrice) return;
                         e.preventDefault();
                         this.goBackDigitalStep();
                         return;
@@ -7818,8 +7882,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     if (this.step === 6) {
                         e.preventDefault();
-                        this.openDigitalReview();
-                        if (this.showDigitalReviewModal) this._payEnterReleased = false;
+                        this.confirmDigitalPriceEdit();
                         return;
                     }
 
@@ -8350,6 +8413,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                             // 🔁 Reset semua state setelah transaksi sukses
                             this.step = 1;
+                            this.editingTotal = false;
                             this.payment = {
                                 customer: '',
                                 total: 0,
