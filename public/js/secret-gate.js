@@ -537,7 +537,6 @@
 
     pinPad.addEventListener('pointerup', releasePad);
     pinPad.addEventListener('pointercancel', releasePad);
-    pinPad.addEventListener('pointerleave', releasePad);
 
     pinPad.addEventListener('click', function (event) {
         var button = event.target.closest('button');

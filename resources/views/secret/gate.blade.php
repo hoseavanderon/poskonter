@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#000000">
     <title>Rahasia</title>
     <link rel="stylesheet" href="{{ asset('css/sf-pro.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=15">
+    <link rel="stylesheet" href="{{ asset('css/secret-gate.css') }}?v=16">
 </head>
 <body class="gate {{ $unlocked ? 'is-open' : 'is-locked' }}" data-unlocked="{{ $unlocked ? '1' : '0' }}">
     <main class="shell">
@@ -34,7 +34,12 @@
                 <button type="button" data-digit="9">9</button>
                 <button type="button" class="ghost" data-action="clear">C</button>
                 <button type="button" data-digit="0">0</button>
-                <button type="button" class="ghost" data-action="back" aria-label="Hapus">⌫</button>
+                <button type="button" class="ghost" data-action="back" aria-label="Hapus">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8.2 6.5h10.3A1.5 1.5 0 0 1 20 8v8a1.5 1.5 0 0 1-1.5 1.5H8.2L3.8 12l4.4-5.5z"/>
+                        <path d="M11.2 9.8l4.2 4.2M15.4 9.8l-4.2 4.2"/>
+                    </svg>
+                </button>
             </div>
         </section>
 
@@ -130,6 +135,6 @@
             marks: @json($marks),
         };
     </script>
-    <script src="{{ asset('js/secret-gate.js') }}?v=14"></script>
+    <script src="{{ asset('js/secret-gate.js') }}?v=15"></script>
 </body>
 </html>
