@@ -331,6 +331,28 @@
             color: var(--pos-text-secondary);
         }
 
+        .pos-product-hover-barcode {
+            cursor: text;
+            border-bottom: 1px dashed transparent;
+            user-select: none;
+        }
+
+        .pos-product-hover-barcode:hover {
+            border-bottom-color: var(--pos-text-muted);
+        }
+
+        .pos-product-hover-row .pos-product-hover-barcode-input {
+            width: 148px;
+            border: 0;
+            border-bottom: 1px solid var(--accent);
+            background: transparent;
+            color: var(--pos-text);
+            font: inherit;
+            font-weight: 600;
+            text-align: right;
+            outline: none;
+        }
+
         .pos-product-hover-modal {
             margin-top: 12px;
             padding: 10px 12px;
@@ -4133,8 +4155,23 @@
                                     @dblclick.prevent.stop="beginNameEdit()"
                                     x-text="hoverProduct?.name"></p>
                             </template>
-                            <p class="pos-product-hover-meta"
-                                x-text="(hoverProduct?.category_name || '') + (hoverProduct?.code ? ' · ' + hoverProduct.code : '')"></p>
+                            <p class="pos-product-hover-meta" x-text="hoverProduct?.category_name || ''"></p>
+                            <div class="pos-product-hover-row">
+                                <span>Barcode</span>
+                                <template x-if="barcodeEditing">
+                                    <input class="pos-product-hover-barcode-input" type="text" maxlength="255"
+                                        x-model="barcodeEditValue" data-pos-keep-focus="1"
+                                        @keydown.enter.prevent="saveBarcodeEdit()"
+                                        @keydown.escape.prevent="cancelBarcodeEdit()"
+                                        @blur="saveBarcodeEdit()"
+                                        @click.stop>
+                                </template>
+                                <template x-if="!barcodeEditing">
+                                    <strong class="pos-product-hover-barcode" title="Klik dua kali untuk ubah barcode"
+                                        @dblclick.prevent.stop="beginBarcodeEdit()"
+                                        x-text="hoverProduct?.code || '-'"></strong>
+                                </template>
+                            </div>
 
                             <div class="pos-product-hover-modal">
                                 <span>Modal</span>
@@ -6380,6 +6417,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 moneyEditField: null,
                 moneyEditValue: '',
                 moneySaving: false,
+                barcodeEditing: false,
+                barcodeEditValue: '',
+                barcodeSaving: false,
                 hoverTop: '0px',
                 hoverLeft: '0px',
                 _hoverTimer: null,
@@ -6959,7 +6999,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 productDetailBusy() {
-                    return !!(this.stockEditId || this.stockSaving || this.nameEditing || this.nameSaving || this.moneyEditField || this.moneySaving);
+                    return !!(this.stockEditId || this.stockSaving || this.nameEditing || this.nameSaving || this.moneyEditField || this.moneySaving || this.barcodeEditing || this.barcodeSaving);
                 },
 
                 trackProductHover(event) {
@@ -7187,7 +7227,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 beginStockEdit(attributeId) {
                     const product = this.hoverProduct;
-                    if (!product || this.nameEditing || this.moneyEditField) return;
+                    if (!product || this.nameEditing || this.moneyEditField || this.barcodeEditing) return;
                     const opt = (product.attribute_values || []).find(v => String(v.id) === String(attributeId));
                     if (!opt) return;
                     clearTimeout(this._hoverTimer);
@@ -7208,7 +7248,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 beginNameEdit() {
                     const product = this.hoverProduct;
-                    if (!product || this.stockEditId || this.nameSaving || this.moneyEditField) return;
+                    if (!product || this.stockEditId || this.nameSaving || this.moneyEditField || this.barcodeEditing) return;
                     clearTimeout(this._hoverTimer);
                     this.nameEditValue = product.name || '';
                     this.nameEditing = true;
@@ -7228,7 +7268,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 beginMoneyEdit(field) {
                     const product = this.hoverProduct;
-                    if (!product || this.stockEditId || this.nameEditing || this.moneySaving) return;
+                    if (!product || this.stockEditId || this.nameEditing || this.moneySaving || this.barcodeEditing) return;
                     if (field !== 'modal' && field !== 'price') return;
                     clearTimeout(this._hoverTimer);
                     this.moneyEditField = field;
@@ -7245,6 +7285,27 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 cancelMoneyEdit() {
                     this.moneyEditField = null;
                     this.moneyEditValue = '';
+                },
+
+                beginBarcodeEdit() {
+                    const product = this.hoverProduct;
+                    if (!product || this.stockEditId || this.nameEditing || this.nameSaving || this.moneyEditField || this.moneySaving || this.barcodeSaving) return;
+                    clearTimeout(this._hoverTimer);
+                    const current = String(product.code || '').trim();
+                    this.barcodeEditValue = current === '-' ? '' : current;
+                    this.barcodeEditing = true;
+                    this.clearProductSelection();
+                    this.$nextTick(() => {
+                        const input = document.querySelector('.pos-product-hover-barcode-input');
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                cancelBarcodeEdit() {
+                    this.barcodeEditing = false;
+                    this.barcodeEditValue = '';
                 },
 
                 async saveMoneyEdit() {
@@ -7387,6 +7448,72 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         setTimeout(() => this.showToast = false, 2500);
                     } finally {
                         this.nameSaving = false;
+                    }
+                },
+
+                async saveBarcodeEdit() {
+                    if (!this.barcodeEditing || this.barcodeSaving) return;
+                    const product = this.products.find(p => this.hoverProduct && String(p.id) === String(this.hoverProduct.id))
+                        || this.hoverProduct;
+                    if (!product) {
+                        this.cancelBarcodeEdit();
+                        return;
+                    }
+
+                    const next = String(this.barcodeEditValue ?? '').trim();
+                    if (!next) {
+                        this.toastSuccess = false;
+                        this.toastMsg = 'Isi barcode.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+
+                    const current = String(product.code || '').trim();
+                    if (next === current || (current === '-' && next === '')) {
+                        this.cancelBarcodeEdit();
+                        return;
+                    }
+
+                    this.barcodeSaving = true;
+                    try {
+                        const res = await fetch("{{ route('pos.productBarcode') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify({
+                                product_id: product.id,
+                                barcode: next,
+                            }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.toastSuccess = false;
+                            this.toastMsg = data.message || 'Barcode gagal diubah.';
+                            this.showToast = true;
+                            setTimeout(() => this.showToast = false, 2500);
+                            return;
+                        }
+
+                        product.code = data.code;
+                        if (this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
+                            this.hoverProduct.code = data.code;
+                        }
+                        if (this.selectedProduct && String(this.selectedProduct.id) === String(product.id)) {
+                            this.selectedProduct.code = data.code;
+                        }
+                        this.cancelBarcodeEdit();
+                        this.notifyEditSuccess('Barcode diubah.');
+                    } catch (e) {
+                        this.toastSuccess = false;
+                        this.toastMsg = 'Barcode gagal diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                    } finally {
+                        this.barcodeSaving = false;
                     }
                 },
 
@@ -7629,7 +7756,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     return !!(this.showReview || this.showSuccess || this.showHistory || this.showHistoryDigital ||
                         this.showCloseBookModal || this.showOptionModal || this.showManualConfirm || this.showConfirmClose ||
                         this.showDetailModal || this.showDigitalReviewModal || this.nameEditing || this.moneyEditField ||
-                        this.stockEditId || this.editingTotal);
+                        this.barcodeEditing || this.stockEditId || this.editingTotal);
                 },
 
                 isPosTypingTarget(target) {
@@ -8069,7 +8196,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     if (this.checkoutBusy || this.showSuccess) return;
                     if (this.showOptionModal || this.showHistory || this.showDetailModal || this.showCloseBookModal ||
                         this.showConfirmClose || this.showHistoryDigital || this.showManualConfirm || this.stockEditId ||
-                        this.nameEditing || this.moneyEditField || this.editingTotal) return;
+                        this.nameEditing || this.moneyEditField || this.barcodeEditing || this.editingTotal) return;
 
                     if (this.showReview) {
                         if (!this._payEnterReleased) return;

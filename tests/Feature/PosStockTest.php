@@ -60,6 +60,61 @@ class PosStockTest extends TestCase
         ]);
     }
 
+    public function test_cashier_can_change_a_product_barcode_from_the_pos(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-barcode', [
+                'product_id' => $productId,
+                'barcode' => '  998877665544  ',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'code' => '998877665544',
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'barcode' => '998877665544',
+        ]);
+    }
+
+    public function test_duplicate_barcode_in_the_same_outlet_is_rejected(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1);
+
+        DB::table('products')->insert([
+            'name' => 'Produk lain',
+            'barcode' => '111222333444',
+            'category_id' => DB::table('products')->where('id', $productId)->value('category_id'),
+            'sub_category_id' => DB::table('products')->where('id', $productId)->value('sub_category_id'),
+            'brand_id' => DB::table('products')->where('id', $productId)->value('brand_id'),
+            'modal' => '1000',
+            'jual' => '2000',
+            'minimal_stok' => 0,
+            'outlet_id' => $user->outlet_id,
+            'supplier_id' => DB::table('products')->where('id', $productId)->value('supplier_id'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-barcode', [
+                'product_id' => $productId,
+                'barcode' => '111222333444',
+            ])
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Barcode sudah dipakai.',
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'barcode' => '364424830492',
+        ]);
+    }
+
     public function test_cashier_can_change_modal_and_selling_price_from_the_pos(): void
     {
         [$user, $productId] = $this->seedStock(2, 1);
@@ -117,6 +172,30 @@ class PosStockTest extends TestCase
         $this->assertDatabaseHas('products', [
             'id' => $productId,
             'jual' => '1699000',
+        ]);
+    }
+
+    public function test_product_barcode_of_another_outlet_cannot_be_changed(): void
+    {
+        [$user, $productId] = $this->seedStock(2, 1, outletName: 'Lain');
+
+        $home = DB::table('outlets')->insertGetId([
+            'name' => 'Utama',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $user->update(['outlet_id' => $home]);
+
+        $this->actingAs($user)
+            ->postJson('/pos/product-barcode', [
+                'product_id' => $productId,
+                'barcode' => '000111222333',
+            ])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $productId,
+            'barcode' => '364424830492',
         ]);
     }
 

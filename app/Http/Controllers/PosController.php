@@ -963,6 +963,47 @@ class PosController extends Controller
         ]);
     }
 
+    public function updateProductBarcode(Request $request)
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'barcode' => ['required', 'string', 'max:255'],
+        ], [
+            'barcode.required' => 'Isi barcode.',
+            'barcode.max' => 'Barcode terlalu panjang.',
+        ]);
+
+        $barcode = trim($data['barcode']);
+        if ($barcode === '') {
+            return response()->json(['message' => 'Isi barcode.'], 422);
+        }
+
+        $product = Product::query()
+            ->where('id', $data['product_id'])
+            ->where('outlet_id', Auth::user()->outlet_id)
+            ->first();
+
+        if (!$product) {
+            return response()->json(['message' => 'Barang tidak ditemukan.'], 404);
+        }
+
+        $taken = Product::query()
+            ->where('outlet_id', Auth::user()->outlet_id)
+            ->where('barcode', $barcode)
+            ->where('id', '!=', $product->id)
+            ->exists();
+
+        if ($taken) {
+            return response()->json(['message' => 'Barcode sudah dipakai.'], 422);
+        }
+
+        $product->update(['barcode' => $barcode]);
+
+        return response()->json([
+            'code' => $product->barcode ?? '-',
+        ]);
+    }
+
     public function updateProductPrice(Request $request)
     {
         $data = $request->validate([
