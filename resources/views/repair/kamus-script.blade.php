@@ -1,0 +1,360 @@
+<script>
+    function kamusService() {
+        const kamusBase = @json(route('kamus.service'));
+        const kamusUi = @json($kamusUi ?? 'pos');
+        return {
+            ui: kamusUi,
+            loading: false,
+            saving: false,
+            error: '',
+            query: '',
+            brandFilter: '',
+            brands: [],
+            types: [],
+            devices: [],
+            edit: { kind: '', id: null, typeId: null, value: '', brandId: '' },
+            skipBlur: false,
+            brandMenuOpen: false,
+            brandMenuStyle: '',
+            modal: { kind: '', value: '' },
+            toast: { show: false, ok: true, message: '' },
+            toastTimer: null,
+            ignoreOutside: false,
+
+            get filteredDevices() {
+                const q = this.query.trim().toLowerCase();
+                return this.devices.filter((device) => {
+                    if (this.brandFilter && Number(device.repair_brand_id) !== Number(this.brandFilter)) return false;
+                    if (!q) return true;
+                    return String(device.model).toLowerCase().includes(q)
+                        || String(device.brand).toLowerCase().includes(q);
+                });
+            },
+
+            csrf() {
+                return document.querySelector('meta[name="csrf-token"]')?.content || '';
+            },
+
+            showToast(message, ok = true) {
+                if (this.ui === 'filament' && window.FilamentNotification) {
+                    const notification = new FilamentNotification().title(message);
+                    if (ok) notification.success();
+                    else notification.danger();
+                    notification.send();
+                    return;
+                }
+                this.toast = { show: true, ok, message };
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => { this.toast.show = false; }, 2200);
+            },
+
+            async request(url, options = {}) {
+                const res = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': this.csrf(),
+                        ...(options.headers || {}),
+                    },
+                    ...options,
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const firstError = data.errors ? Object.values(data.errors)[0] : null;
+                    throw new Error((firstError && firstError[0]) || data.message || 'Gagal menyimpan kamus service.');
+                }
+                if (data.dictionary) this.apply(data.dictionary);
+                return data;
+            },
+
+            apply(payload) {
+                this.brands = payload.brands || [];
+                this.types = payload.types || [];
+                this.devices = payload.devices || [];
+            },
+
+            init() {
+                this.load();
+                document.addEventListener('click', (event) => this.onDocumentClick(event));
+            },
+
+            onDocumentClick(event) {
+                if (!this.$el.isConnected || this.ignoreOutside || this.modal.kind || this.saving) return;
+                if (this.edit.kind !== 'new-device') return;
+                if (event.target.closest('[data-kamus-add-form]') || event.target.closest('[data-kamus-dd-menu]')) return;
+                this.saveEdit();
+            },
+
+            onBrandEditOutside(event) {
+                if (event.target.closest('[data-kamus-dd-menu]')) return;
+                this.closeBrandMenu(true);
+            },
+
+            async load() {
+                this.loading = true;
+                this.error = '';
+                try {
+                    const data = await this.request(kamusBase);
+                    this.apply(data);
+                } catch (error) {
+                    this.error = error.message;
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            formatPrice(value) {
+                if (value === undefined || value === null || value === '') return '-';
+                return Number(value).toLocaleString('id-ID');
+            },
+
+            brandLabel(id) {
+                const brand = this.brands.find((row) => Number(row.id) === Number(id));
+                return brand ? brand.brand : '';
+            },
+
+            currentBrandId() {
+                return this.edit.kind === 'new-device' ? this.edit.brandId : this.edit.value;
+            },
+
+            focusEdit() {
+                this.$nextTick(() => {
+                    const input = this.$el.querySelector('[data-kamus-model]') || this.$el.querySelector('[data-kamus-edit]');
+                    if (!input) return;
+                    input.focus();
+                    if (input.select) input.select();
+                });
+            },
+
+            focusModal() {
+                this.$nextTick(() => {
+                    const input = document.querySelector('[data-kamus-modal]');
+                    if (input) input.focus();
+                });
+            },
+
+            onEscape() {
+                if (this.modal.kind) return this.closeModal();
+                if (this.brandMenuOpen) return this.closeBrandMenu(false);
+                if (this.edit.kind) this.cancelEdit();
+            },
+
+            cancelEdit() {
+                this.skipBlur = true;
+                this.brandMenuOpen = false;
+                this.edit = { kind: '', id: null, typeId: null, value: '', brandId: '' };
+                this.$nextTick(() => { this.skipBlur = false; });
+            },
+
+            openModal(kind) {
+                this.cancelEdit();
+                this.modal = { kind, value: '' };
+                this.focusModal();
+            },
+
+            closeModal() {
+                this.modal = { kind: '', value: '' };
+            },
+
+            async saveModal() {
+                if (this.saving || !this.modal.kind) return;
+                const value = this.modal.value.trim();
+                if (!value) {
+                    this.showToast(this.modal.kind === 'brand' ? 'Isi nama brand.' : 'Isi jenis servis.', false);
+                    return;
+                }
+                this.saving = true;
+                this.error = '';
+                try {
+                    if (this.modal.kind === 'brand') {
+                        await this.request(kamusBase + '/brands', { method: 'POST', body: JSON.stringify({ brand: value }) });
+                        this.showToast('Brand ditambahkan.');
+                    } else {
+                        await this.request(kamusBase + '/types', { method: 'POST', body: JSON.stringify({ name: value }) });
+                        this.showToast('Servis ditambahkan.');
+                    }
+                    this.closeModal();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            beginBrandRename(brand) {
+                this.edit = { kind: 'rename-brand', id: brand.id, typeId: null, value: brand.brand, brandId: '' };
+                this.focusEdit();
+            },
+
+            beginBrandEdit(device) {
+                this.edit = { kind: 'brand', id: device.id, typeId: null, value: String(device.repair_brand_id), brandId: '' };
+                this.$nextTick(() => {
+                    if (this.ui === 'filament') {
+                        this.focusEdit();
+                        return;
+                    }
+                    const button = this.$el.querySelector('[data-kamus-dd-btn]');
+                    if (button) this.toggleBrandMenu({ currentTarget: button });
+                });
+            },
+
+            beginModelEdit(device) {
+                this.edit = { kind: 'model', id: device.id, typeId: null, value: device.model, brandId: '' };
+                this.focusEdit();
+            },
+
+            beginTypeRename(type) {
+                this.edit = { kind: 'type', id: type.id, typeId: null, value: type.name, brandId: '' };
+                this.focusEdit();
+            },
+
+            beginAddDevice() {
+                if (!this.brands.length) {
+                    this.showToast('Tambah brand dulu.', false);
+                    this.openModal('brand');
+                    return;
+                }
+                this.edit = {
+                    kind: 'new-device',
+                    id: null,
+                    typeId: null,
+                    value: '',
+                    brandId: this.brandFilter ? String(this.brandFilter) : (this.brands[0] ? String(this.brands[0].id) : ''),
+                };
+                this.ignoreOutside = true;
+                this.$nextTick(() => {
+                    this.ignoreOutside = false;
+                    this.focusEdit();
+                });
+            },
+
+            beginPriceEdit(device, type) {
+                const current = device.prices[type.id];
+                this.edit = {
+                    kind: 'price',
+                    id: device.id,
+                    typeId: type.id,
+                    value: current === undefined || current === null ? '' : String(current),
+                    brandId: '',
+                };
+                this.focusEdit();
+            },
+
+            isPriceEdit(deviceId, typeId) {
+                return this.edit.kind === 'price'
+                    && Number(this.edit.id) === Number(deviceId)
+                    && Number(this.edit.typeId) === Number(typeId);
+            },
+
+            toggleBrandMenu(event) {
+                if (this.brandMenuOpen) {
+                    this.brandMenuOpen = false;
+                    return;
+                }
+                const rect = event.currentTarget.getBoundingClientRect();
+                this.brandMenuStyle = `top:${Math.round(rect.bottom + 6)}px;left:${Math.round(rect.left)}px;min-width:${Math.round(rect.width)}px`;
+                this.brandMenuOpen = true;
+            },
+
+            closeBrandMenu(saveIfBrandEdit) {
+                this.brandMenuOpen = false;
+                if (saveIfBrandEdit && this.edit.kind === 'brand') this.saveEdit();
+            },
+
+            pickBrand(brand) {
+                if (this.edit.kind === 'new-device') {
+                    this.edit.brandId = String(brand.id);
+                    this.brandMenuOpen = false;
+                    this.$nextTick(() => {
+                        const input = this.$el.querySelector('[data-kamus-model]');
+                        if (input) input.focus();
+                    });
+                    return;
+                }
+                if (this.edit.kind === 'brand') {
+                    this.edit.value = String(brand.id);
+                    this.brandMenuOpen = false;
+                    this.saveEdit();
+                }
+            },
+
+            parsePrice(raw) {
+                const digits = String(raw || '').replace(/[^\d]/g, '');
+                if (digits === '') return null;
+                return Number(digits);
+            },
+
+            async saveEdit() {
+                if (this.skipBlur || this.saving || !this.edit.kind) return;
+                const kind = this.edit.kind;
+                if (kind === 'new-device' && this.brandMenuOpen) {
+                    this.brandMenuOpen = false;
+                    return;
+                }
+                this.saving = true;
+                this.error = '';
+                try {
+                    if (kind === 'rename-brand') {
+                        const brand = this.edit.value.trim();
+                        if (!brand) return this.cancelEdit();
+                        await this.request(kamusBase + '/brands/' + this.edit.id, { method: 'PATCH', body: JSON.stringify({ brand }) });
+                        this.showToast('Brand diubah.');
+                    } else if (kind === 'brand') {
+                        const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
+                        if (!device) return this.cancelEdit();
+                        if (Number(device.repair_brand_id) === Number(this.edit.value)) return this.cancelEdit();
+                        await this.request(kamusBase + '/devices/' + device.id, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ repair_brand_id: Number(this.edit.value), model: device.model }),
+                        });
+                        this.showToast('Brand HP diubah.');
+                    } else if (kind === 'model') {
+                        const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
+                        const model = this.edit.value.trim();
+                        if (!device || !model) return this.cancelEdit();
+                        if (device.model === model) return this.cancelEdit();
+                        await this.request(kamusBase + '/devices/' + device.id, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ repair_brand_id: device.repair_brand_id, model }),
+                        });
+                        this.showToast('Tipe HP diubah.');
+                    } else if (kind === 'type') {
+                        const name = this.edit.value.trim();
+                        if (!name) return this.cancelEdit();
+                        await this.request(kamusBase + '/types/' + this.edit.id, { method: 'PATCH', body: JSON.stringify({ name }) });
+                        this.showToast('Servis diubah.');
+                    } else if (kind === 'new-device') {
+                        const model = this.edit.value.trim();
+                        if (!this.edit.brandId && !model) return this.cancelEdit();
+                        if (!this.edit.brandId || !model) {
+                            this.showToast('Pilih brand dan isi tipe HP.', false);
+                            return;
+                        }
+                        await this.request(kamusBase + '/devices', {
+                            method: 'POST',
+                            body: JSON.stringify({ repair_brand_id: Number(this.edit.brandId), model }),
+                        });
+                        this.showToast('Tipe HP ditambahkan.');
+                    } else if (kind === 'price') {
+                        await this.request(kamusBase + '/prices', {
+                            method: 'PUT',
+                            body: JSON.stringify({
+                                repair_device_id: this.edit.id,
+                                repair_service_type_id: this.edit.typeId,
+                                price: this.parsePrice(this.edit.value),
+                            }),
+                        });
+                        this.showToast('Harga disimpan.');
+                    }
+                    this.cancelEdit();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
+            },
+        };
+    }
+</script>

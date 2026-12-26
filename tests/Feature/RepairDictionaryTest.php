@@ -18,7 +18,9 @@ class RepairDictionaryTest extends TestCase
         $this->actingAs($user)
             ->get('/')
             ->assertOk()
-            ->assertSee('Kamus Service', false);
+            ->assertSee('Kamus Service', false)
+            ->assertSee('Klik + Brand atau + Servis untuk menambah', false)
+            ->assertDontSee('>Simpan</button>', false);
 
         $this->actingAs($user)
             ->postJson('/kamus-service/brands', ['brand' => 'Vivo'])

@@ -109,12 +109,13 @@
     .kamus-edit {
         width: 100%;
         min-width: 72px;
-        height: 32px;
-        padding: 0 8px;
-        border-radius: 8px;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 10px;
         border: 1px solid #007aff;
         background: var(--surface, #fff);
         color: inherit;
+        outline: none;
     }
 
     .kamus-table td[data-editable],
@@ -138,14 +139,191 @@
         color: var(--text-muted, #86868b);
         font-style: italic;
     }
+
+    .kamus-add-form {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-style: normal;
+    }
+
+    .kamus-dd {
+        position: relative;
+        min-width: 160px;
+        max-width: 200px;
+    }
+
+    .kamus-dd-btn {
+        width: 100%;
+        height: 36px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-radius: 10px;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.1));
+        background: var(--surface, #fff);
+        color: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+    .kamus-dd.is-open .kamus-dd-btn,
+    .kamus-dd-btn:focus {
+        border-color: #007aff;
+        outline: none;
+    }
+
+    .kamus-dd-btn.is-placeholder {
+        color: var(--text-muted, #86868b);
+        font-weight: 550;
+    }
+
+    .kamus-dd-caret {
+        width: 8px;
+        height: 8px;
+        border-right: 1.6px solid currentColor;
+        border-bottom: 1.6px solid currentColor;
+        transform: rotate(45deg) translateY(-2px);
+        opacity: 0.55;
+        flex-shrink: 0;
+    }
+
+    .kamus-dd.is-open .kamus-dd-caret {
+        transform: rotate(225deg) translateY(-1px);
+    }
+
+    .kamus-dd-menu {
+        position: fixed;
+        z-index: 80;
+        max-height: 220px;
+        overflow: auto;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.08));
+        background: var(--surface, #fff);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+    }
+
+    .kamus-dd-option {
+        width: 100%;
+        min-height: 34px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .kamus-dd-option:hover,
+    .kamus-dd-option.is-on {
+        background: var(--surface-secondary, #f2f2f7);
+    }
+
+    .kamus-dd-option.is-on {
+        color: #007aff;
+    }
+
+    .kamus-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.42);
+    }
+
+    .kamus-modal {
+        width: min(100%, 380px);
+        padding: 20px;
+        border-radius: 18px;
+        background: var(--surface, #fff);
+        color: inherit;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    }
+
+    .kamus-modal h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .kamus-modal p {
+        margin: 0 0 14px;
+        font-size: 13px;
+        color: var(--text-muted, #86868b);
+    }
+
+    .kamus-modal input {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid #007aff;
+        background: var(--surface-secondary, #f2f2f7);
+        color: inherit;
+        outline: none;
+    }
+
+    .kamus-toast {
+        position: fixed;
+        right: 20px;
+        bottom: 24px;
+        z-index: 100;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .kamus-toast.is-ok {
+        background: #059669;
+    }
+
+    .kamus-toast.is-bad {
+        background: #1d1d1f;
+    }
+
+    html.dark .kamus-dd-menu,
+    html.dark .kamus-modal,
+    html.dark .kamus-dd-btn,
+    html.dark .kamus-edit {
+        background: #1c1c1e;
+        color: #f5f5f7;
+    }
+
+    html.dark .kamus-dd-option:hover,
+    html.dark .kamus-dd-option.is-on,
+    html.dark .kamus-modal input {
+        background: #2c2c2e;
+    }
+
+    html.dark .kamus-toast.is-bad {
+        background: #f5f5f7;
+        color: #1d1d1f;
+    }
 </style>
 
-<div class="kamus-page" x-data="kamusService()" x-init="load()">
+<div class="kamus-page" x-data="kamusService()" x-init="init()" @keydown.escape.window="onEscape()">
     <div class="kamus-card">
         <div class="kamus-head">
             <div>
                 <h2 class="kamus-title">Kamus Service</h2>
-                <p class="kamus-hint">Klik dua kali untuk menambah atau mengubah data. Enter menyimpan, Esc membatalkan.</p>
+                <p class="kamus-hint">Klik + Brand atau + Servis untuk menambah. Klik dua kali untuk mengubah data. Enter menyimpan, Esc membatalkan.</p>
             </div>
             <input class="kamus-search" type="search" placeholder="Cari tipe HP" x-model="query">
         </div>
@@ -158,8 +336,7 @@
                     @click="brandFilter = brand.id" @dblclick.prevent="beginBrandRename(brand)"
                     x-text="brand.brand"></button>
             </template>
-            <button type="button" class="kamus-chip" title="Klik dua kali untuk menambah brand"
-                @dblclick.prevent="beginAddBrand()">+ Brand</button>
+            <button type="button" class="kamus-chip" title="Tambah brand" @click="openModal('brand')">+ Brand</button>
         </div>
 
         <p class="kamus-error" x-show="error" x-text="error"></p>
@@ -185,29 +362,12 @@
                                 </template>
                             </th>
                         </template>
-                        <th class="kamus-price" data-editable title="Klik dua kali untuk menambah jenis servis"
-                            @dblclick.prevent="beginAddType()">
-                            <template x-if="edit.kind === 'new-type'">
-                                <input class="kamus-edit" x-model="edit.value" placeholder="Jenis servis" data-kamus-edit
-                                    @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
-                                    @blur="saveEdit()" @click.stop>
-                            </template>
-                            <template x-if="edit.kind !== 'new-type'">
-                                <span>+ Servis</span>
-                            </template>
+                        <th class="kamus-price" data-editable title="Tambah jenis servis" @click="openModal('type')">
+                            <span>+ Servis</span>
                         </th>
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-if="edit.kind === 'new-brand'">
-                        <tr>
-                            <td colspan="99">
-                                <input class="kamus-edit" x-model="edit.value" placeholder="Nama brand" data-kamus-edit
-                                    @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
-                                    @blur="saveEdit()">
-                            </td>
-                        </tr>
-                    </template>
                     <template x-if="edit.kind === 'rename-brand'">
                         <tr>
                             <td colspan="99">
@@ -224,13 +384,14 @@
                             <td data-editable title="Klik dua kali untuk ganti brand"
                                 @dblclick.prevent="beginBrandEdit(device)">
                                 <template x-if="edit.kind === 'brand' && Number(edit.id) === Number(device.id)">
-                                    <select class="kamus-edit" x-model="edit.value" data-kamus-edit
-                                        @change="saveEdit()" @keydown.escape.prevent="cancelEdit()" @blur="saveEdit()"
-                                        @click.stop>
-                                        <template x-for="brand in brands" :key="'opt-' + brand.id">
-                                            <option :value="brand.id" x-text="brand.brand"></option>
-                                        </template>
-                                    </select>
+                                    <div class="kamus-dd" :class="{ 'is-open': brandMenuOpen }" @click.stop
+                                        @click.outside="onBrandEditOutside($event)">
+                                        <button type="button" class="kamus-dd-btn" data-kamus-dd-btn data-kamus-edit
+                                            @click="toggleBrandMenu($event)">
+                                            <span x-text="brandLabel(edit.value) || 'Brand'"></span>
+                                            <span class="kamus-dd-caret"></span>
+                                        </button>
+                                    </div>
                                 </template>
                                 <template x-if="!(edit.kind === 'brand' && Number(edit.id) === Number(device.id))">
                                     <span x-text="device.brand"></span>
@@ -268,17 +429,18 @@
                         @dblclick.prevent="beginAddDevice()">
                         <td colspan="99">
                             <template x-if="edit.kind === 'new-device'">
-                                <div style="display:flex; gap:8px; align-items:center;" @click.stop>
-                                    <select class="kamus-edit" style="max-width:160px" x-model="edit.brandId" data-kamus-edit>
-                                        <option value="">Brand</option>
-                                        <template x-for="brand in brands" :key="'new-' + brand.id">
-                                            <option :value="brand.id" x-text="brand.brand"></option>
-                                        </template>
-                                    </select>
+                                <div class="kamus-add-form" data-kamus-add-form @click.stop>
+                                    <div class="kamus-dd" :class="{ 'is-open': brandMenuOpen }">
+                                        <button type="button" class="kamus-dd-btn" data-kamus-dd-btn data-kamus-edit
+                                            :class="{ 'is-placeholder': !edit.brandId }"
+                                            @click="toggleBrandMenu($event)">
+                                            <span x-text="brandLabel(edit.brandId) || 'Brand'"></span>
+                                            <span class="kamus-dd-caret"></span>
+                                        </button>
+                                    </div>
                                     <input class="kamus-edit" style="max-width:180px" x-model="edit.value"
-                                        placeholder="Tipe HP, contoh Y20" data-kamus-edit
+                                        placeholder="Tipe HP, contoh Y20" data-kamus-model
                                         @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()">
-                                    <button type="button" class="kamus-chip is-on" @click="saveEdit()">Simpan</button>
                                 </div>
                             </template>
                             <template x-if="edit.kind !== 'new-device'">
@@ -293,223 +455,35 @@
             </div>
         </div>
     </div>
+
+    <template x-teleport="body">
+        <div class="kamus-dd-menu" data-kamus-dd-menu x-show="brandMenuOpen" x-cloak :style="brandMenuStyle" @click.stop>
+            <template x-for="brand in brands" :key="'menu-' + brand.id">
+                <button type="button" class="kamus-dd-option"
+                    :class="{ 'is-on': Number(currentBrandId()) === Number(brand.id) }"
+                    @click="pickBrand(brand)">
+                    <span x-text="brand.brand"></span>
+                </button>
+            </template>
+        </div>
+    </template>
+
+    <template x-teleport="body">
+        <div class="kamus-modal-overlay" x-show="modal.kind" x-cloak @click.self="closeModal()">
+            <div class="kamus-modal" @click.stop>
+                <h3 x-text="modal.kind === 'brand' ? 'Tambah Brand' : 'Tambah Servis'"></h3>
+                <p>Tekan Enter untuk menambah. Esc atau klik luar untuk batal.</p>
+                <input type="text" x-model="modal.value" data-kamus-modal
+                    :placeholder="modal.kind === 'brand' ? 'Nama brand, contoh Vivo' : 'Jenis servis, contoh Ganti LCD'"
+                    @keydown.enter.prevent="saveModal()" @keydown.escape.prevent="closeModal()">
+            </div>
+        </div>
+    </template>
+
+    <template x-teleport="body">
+        <div class="kamus-toast" x-show="toast.show" x-cloak
+            :class="toast.ok ? 'is-ok' : 'is-bad'" x-text="toast.message"></div>
+    </template>
 </div>
 
-<script>
-    function kamusService() {
-        const kamusBase = @json(route('kamus.service'));
-        return {
-            loading: false,
-            saving: false,
-            error: '',
-            query: '',
-            brandFilter: '',
-            brands: [],
-            types: [],
-            devices: [],
-            edit: { kind: '', id: null, typeId: null, value: '', brandId: '' },
-            skipBlur: false,
-
-            get filteredDevices() {
-                const q = this.query.trim().toLowerCase();
-                return this.devices.filter((device) => {
-                    if (this.brandFilter && Number(device.repair_brand_id) !== Number(this.brandFilter)) return false;
-                    if (!q) return true;
-                    return String(device.model).toLowerCase().includes(q)
-                        || String(device.brand).toLowerCase().includes(q);
-                });
-            },
-
-            csrf() {
-                return document.querySelector('meta[name="csrf-token"]')?.content || '';
-            },
-
-            async request(url, options = {}) {
-                const res = await fetch(url, {
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': this.csrf(),
-                        ...(options.headers || {}),
-                    },
-                    ...options,
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(data.message || 'Gagal menyimpan kamus service.');
-                }
-                if (data.dictionary) this.apply(data.dictionary);
-                return data;
-            },
-
-            apply(payload) {
-                this.brands = payload.brands || [];
-                this.types = payload.types || [];
-                this.devices = payload.devices || [];
-            },
-
-            async load() {
-                this.loading = true;
-                this.error = '';
-                try {
-                    const data = await this.request(kamusBase);
-                    this.apply(data);
-                } catch (error) {
-                    this.error = error.message;
-                } finally {
-                    this.loading = false;
-                }
-            },
-
-            formatPrice(value) {
-                if (value === undefined || value === null || value === '') return '-';
-                return Number(value).toLocaleString('id-ID');
-            },
-
-            focusEdit() {
-                this.$nextTick(() => {
-                    const input = this.$el.querySelector('[data-kamus-edit]');
-                    if (!input) return;
-                    input.focus();
-                    if (input.select) input.select();
-                });
-            },
-
-            cancelEdit() {
-                this.skipBlur = true;
-                this.edit = { kind: '', id: null, typeId: null, value: '', brandId: '' };
-                this.$nextTick(() => { this.skipBlur = false; });
-            },
-
-            beginAddBrand() {
-                this.edit = { kind: 'new-brand', id: null, typeId: null, value: '', brandId: '' };
-                this.focusEdit();
-            },
-
-            beginBrandRename(brand) {
-                this.edit = { kind: 'rename-brand', id: brand.id, typeId: null, value: brand.brand, brandId: '' };
-                this.focusEdit();
-            },
-
-            beginBrandEdit(device) {
-                this.edit = { kind: 'brand', id: device.id, typeId: null, value: String(device.repair_brand_id), brandId: '' };
-                this.focusEdit();
-            },
-
-            beginModelEdit(device) {
-                this.edit = { kind: 'model', id: device.id, typeId: null, value: device.model, brandId: '' };
-                this.focusEdit();
-            },
-
-            beginTypeRename(type) {
-                this.edit = { kind: 'type', id: type.id, typeId: null, value: type.name, brandId: '' };
-                this.focusEdit();
-            },
-
-            beginAddType() {
-                this.edit = { kind: 'new-type', id: null, typeId: null, value: '', brandId: '' };
-                this.focusEdit();
-            },
-
-            beginAddDevice() {
-                this.edit = {
-                    kind: 'new-device',
-                    id: null,
-                    typeId: null,
-                    value: '',
-                    brandId: this.brandFilter ? String(this.brandFilter) : (this.brands[0] ? String(this.brands[0].id) : ''),
-                };
-                this.focusEdit();
-            },
-
-            beginPriceEdit(device, type) {
-                const current = device.prices[type.id];
-                this.edit = {
-                    kind: 'price',
-                    id: device.id,
-                    typeId: type.id,
-                    value: current === undefined || current === null ? '' : String(current),
-                    brandId: '',
-                };
-                this.focusEdit();
-            },
-
-            isPriceEdit(deviceId, typeId) {
-                return this.edit.kind === 'price'
-                    && Number(this.edit.id) === Number(deviceId)
-                    && Number(this.edit.typeId) === Number(typeId);
-            },
-
-            parsePrice(raw) {
-                const digits = String(raw || '').replace(/[^\d]/g, '');
-                if (digits === '') return null;
-                return Number(digits);
-            },
-
-            async saveEdit() {
-                if (this.skipBlur || this.saving || !this.edit.kind) return;
-                const kind = this.edit.kind;
-                this.saving = true;
-                this.error = '';
-                try {
-                    if (kind === 'new-brand') {
-                        const brand = this.edit.value.trim();
-                        if (!brand) return this.cancelEdit();
-                        await this.request(kamusBase + '/brands', { method: 'POST', body: JSON.stringify({ brand }) });
-                    } else if (kind === 'rename-brand') {
-                        const brand = this.edit.value.trim();
-                        if (!brand) return this.cancelEdit();
-                        await this.request(kamusBase + '/brands/' + this.edit.id, { method: 'PATCH', body: JSON.stringify({ brand }) });
-                    } else if (kind === 'brand') {
-                        const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
-                        if (!device) return this.cancelEdit();
-                        await this.request(kamusBase + '/devices/' + device.id, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ repair_brand_id: Number(this.edit.value), model: device.model }),
-                        });
-                    } else if (kind === 'model') {
-                        const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
-                        const model = this.edit.value.trim();
-                        if (!device || !model) return this.cancelEdit();
-                        await this.request(kamusBase + '/devices/' + device.id, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ repair_brand_id: device.repair_brand_id, model }),
-                        });
-                    } else if (kind === 'type') {
-                        const name = this.edit.value.trim();
-                        if (!name) return this.cancelEdit();
-                        await this.request(kamusBase + '/types/' + this.edit.id, { method: 'PATCH', body: JSON.stringify({ name }) });
-                    } else if (kind === 'new-type') {
-                        const name = this.edit.value.trim();
-                        if (!name) return this.cancelEdit();
-                        await this.request(kamusBase + '/types', { method: 'POST', body: JSON.stringify({ name }) });
-                    } else if (kind === 'new-device') {
-                        const model = this.edit.value.trim();
-                        if (!this.edit.brandId || !model) {
-                            this.error = 'Pilih brand dan isi tipe HP.';
-                            return;
-                        }
-                        await this.request(kamusBase + '/devices', {
-                            method: 'POST',
-                            body: JSON.stringify({ repair_brand_id: Number(this.edit.brandId), model }),
-                        });
-                    } else if (kind === 'price') {
-                        await this.request(kamusBase + '/prices', {
-                            method: 'PUT',
-                            body: JSON.stringify({
-                                repair_device_id: this.edit.id,
-                                repair_service_type_id: this.edit.typeId,
-                                price: this.parsePrice(this.edit.value),
-                            }),
-                        });
-                    }
-                    this.cancelEdit();
-                } catch (error) {
-                    this.error = error.message;
-                } finally {
-                    this.saving = false;
-                }
-            },
-        };
-    }
-</script>
+@include('repair.kamus-script', ['kamusUi' => 'pos'])
