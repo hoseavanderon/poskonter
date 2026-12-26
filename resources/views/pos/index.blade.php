@@ -7789,7 +7789,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 },
 
                 activatePosTabByNumber(key) {
-                    const tab = key === '1' ? 'physical' : key === '2' ? 'digital' : key === '3' ? 'manual' : null;
+                    const tab = key === '1' ? 'physical' : key === '2' ? 'digital' : key === '3' ? 'manual' : key === '4' ? 'kamus' : null;
                     if (!tab) return;
                     this.activeTab = tab;
                 },
@@ -8041,7 +8041,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                 handlePosTabHotkey(e) {
                     const key = e.key;
-                    const isTabKey = key === '1' || key === '2' || key === '3';
+                    const isTabKey = key === '1' || key === '2' || key === '3' || key === '4';
 
                     if (!isTabKey) {
                         if (this._tabHotkeyTimer) this.cancelPosTabHotkey();

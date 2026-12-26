@@ -137,7 +137,19 @@
 
     .kamus-add-row td {
         color: var(--text-muted, #86868b);
-        font-style: italic;
+    }
+
+    .kamus-add-btn {
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 10px;
+        background: #007aff;
+        color: #fff;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
     }
 
     .kamus-add-form {
@@ -417,8 +429,7 @@
                         </tr>
                     </template>
 
-                    <tr class="kamus-add-row" data-editable title="Klik dua kali untuk menambah tipe HP"
-                        @dblclick.prevent="beginAddDevice()">
+                    <tr class="kamus-add-row">
                         <td colspan="99">
                             <template x-if="edit.kind === 'new-device'">
                                 <div class="kamus-add-form" data-kamus-add-form @click.stop>
@@ -436,14 +447,15 @@
                                 </div>
                             </template>
                             <template x-if="edit.kind !== 'new-device'">
-                                <span>Klik dua kali untuk menambah tipe HP</span>
+                                <button type="button" class="kamus-add-btn" title="Tambah tipe HP"
+                                    aria-label="Tambah tipe HP" @click="beginAddDevice()">+</button>
                             </template>
                         </td>
                     </tr>
                 </tbody>
             </table>
             <div class="kamus-empty" x-show="!filteredDevices.length && edit.kind !== 'new-device'">
-                Belum ada tipe HP. Klik dua kali baris bawah untuk menambah.
+                Belum ada tipe HP. Tekan tombol + untuk menambah.
             </div>
         </div>
     </div>

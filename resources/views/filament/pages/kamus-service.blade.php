@@ -199,11 +199,7 @@
                             </tr>
                         </template>
 
-                        <tr
-                            class="fi-ta-row cursor-pointer"
-                            title="Klik dua kali untuk menambah tipe HP"
-                            @dblclick.prevent="beginAddDevice()"
-                        >
+                        <tr class="fi-ta-row">
                             <td class="fi-ta-cell px-3 py-4 text-sm text-gray-500 dark:text-gray-400 sm:ps-6 sm:pe-6" colspan="99">
                                 <template x-if="edit.kind === 'new-device'">
                                     <div class="flex flex-wrap items-center gap-2" data-kamus-add-form @click.stop>
@@ -236,7 +232,13 @@
                                     </div>
                                 </template>
                                 <template x-if="edit.kind !== 'new-device'">
-                                    <span>Klik dua kali untuk menambah tipe HP</span>
+                                    <x-filament::button
+                                        type="button"
+                                        size="sm"
+                                        icon="heroicon-m-plus"
+                                        title="Tambah tipe HP"
+                                        x-on:click="beginAddDevice()"
+                                    />
                                 </template>
                             </td>
                         </tr>
@@ -253,7 +255,7 @@
                         Belum ada tipe HP
                     </h4>
                     <p class="fi-ta-empty-state-description mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        Klik dua kali baris bawah untuk menambah.
+                        Tekan tombol + untuk menambah.
                     </p>
                 </div>
             </div>

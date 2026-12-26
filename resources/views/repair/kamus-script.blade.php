@@ -240,7 +240,7 @@
                     id: null,
                     typeId: null,
                     value: '',
-                    brandId: this.brandFilter ? String(this.brandFilter) : (this.brands[0] ? String(this.brands[0].id) : ''),
+                    brandId: '',
                 };
                 this.ignoreOutside = true;
                 this.$nextTick(() => {
