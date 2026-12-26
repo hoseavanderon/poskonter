@@ -347,7 +347,6 @@
                 <thead>
                     <tr>
                         <th>No</th>
-                        <th>Brand</th>
                         <th>Tipe HP</th>
                         <template x-for="type in types" :key="'h-' + type.id">
                             <th class="kamus-price" data-editable title="Klik dua kali untuk ubah nama servis"
@@ -381,31 +380,24 @@
                     <template x-for="(device, index) in filteredDevices" :key="device.id">
                         <tr>
                             <td x-text="index + 1"></td>
-                            <td data-editable title="Klik dua kali untuk ganti brand"
-                                @dblclick.prevent="beginBrandEdit(device)">
-                                <template x-if="edit.kind === 'brand' && Number(edit.id) === Number(device.id)">
-                                    <div class="kamus-dd" :class="{ 'is-open': brandMenuOpen }" @click.stop
-                                        @click.outside="onBrandEditOutside($event)">
-                                        <button type="button" class="kamus-dd-btn" data-kamus-dd-btn data-kamus-edit
-                                            @click="toggleBrandMenu($event)">
-                                            <span x-text="brandLabel(edit.value) || 'Brand'"></span>
-                                            <span class="kamus-dd-caret"></span>
-                                        </button>
+                            <td data-editable title="Klik dua kali untuk ubah tipe HP"
+                                @dblclick.prevent="beginDeviceEdit(device)">
+                                <template x-if="edit.kind === 'device' && Number(edit.id) === Number(device.id)">
+                                    <div class="kamus-add-form" data-kamus-add-form @click.stop>
+                                        <div class="kamus-dd" :class="{ 'is-open': brandMenuOpen }">
+                                            <button type="button" class="kamus-dd-btn" data-kamus-dd-btn data-kamus-edit
+                                                @click="toggleBrandMenu($event)">
+                                                <span x-text="brandLabel(edit.brandId) || 'Brand'"></span>
+                                                <span class="kamus-dd-caret"></span>
+                                            </button>
+                                        </div>
+                                        <input class="kamus-edit" style="max-width:180px" x-model="edit.value"
+                                            placeholder="Tipe HP, contoh Y20" data-kamus-model
+                                            @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()">
                                     </div>
                                 </template>
-                                <template x-if="!(edit.kind === 'brand' && Number(edit.id) === Number(device.id))">
-                                    <span x-text="device.brand"></span>
-                                </template>
-                            </td>
-                            <td data-editable title="Klik dua kali untuk ganti tipe HP"
-                                @dblclick.prevent="beginModelEdit(device)">
-                                <template x-if="edit.kind === 'model' && Number(edit.id) === Number(device.id)">
-                                    <input class="kamus-edit" x-model="edit.value" data-kamus-edit
-                                        @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
-                                        @blur="saveEdit()" @click.stop>
-                                </template>
-                                <template x-if="!(edit.kind === 'model' && Number(edit.id) === Number(device.id))">
-                                    <span x-text="device.model"></span>
+                                <template x-if="!(edit.kind === 'device' && Number(edit.id) === Number(device.id))">
+                                    <span x-text="deviceLabel(device)"></span>
                                 </template>
                             </td>
                             <template x-for="type in types" :key="device.id + '-' + type.id">

@@ -72,9 +72,6 @@
                                 <span class="fi-ta-header-cell-label text-sm font-semibold text-gray-950 dark:text-white">No</span>
                             </th>
                             <th class="fi-ta-header-cell px-3 py-3.5">
-                                <span class="fi-ta-header-cell-label text-sm font-semibold text-gray-950 dark:text-white">Brand</span>
-                            </th>
-                            <th class="fi-ta-header-cell px-3 py-3.5">
                                 <span class="fi-ta-header-cell-label text-sm font-semibold text-gray-950 dark:text-white">Tipe HP</span>
                             </th>
                             <template x-for="type in types" :key="'h-' + type.id">
@@ -138,50 +135,39 @@
                                 <td class="fi-ta-cell px-3 py-4 text-sm text-gray-950 dark:text-white sm:ps-6" x-text="index + 1"></td>
                                 <td
                                     class="fi-ta-cell px-3 py-4 text-sm text-gray-950 dark:text-white cursor-pointer"
-                                    title="Klik dua kali untuk ganti brand"
-                                    @dblclick.prevent="beginBrandEdit(device)"
+                                    title="Klik dua kali untuk ubah tipe HP"
+                                    @dblclick.prevent="beginDeviceEdit(device)"
                                 >
-                                    <template x-if="edit.kind === 'brand' && Number(edit.id) === Number(device.id)">
-                                        <x-filament::input.wrapper>
-                                            <select
-                                                class="fi-select-input block w-full border-none bg-transparent py-1.5 pe-8 ps-3 text-base text-gray-950 transition duration-75 focus:ring-0 dark:text-white sm:text-sm sm:leading-6"
-                                                x-model="edit.value"
-                                                data-kamus-edit
-                                                @change="saveEdit()"
-                                                @keydown.escape.prevent="cancelEdit()"
-                                                @blur="saveEdit()"
-                                                @click.stop
-                                            >
-                                                <template x-for="brand in brands" :key="'opt-' + brand.id">
-                                                    <option :value="brand.id" x-text="brand.brand"></option>
-                                                </template>
-                                            </select>
-                                        </x-filament::input.wrapper>
+                                    <template x-if="edit.kind === 'device' && Number(edit.id) === Number(device.id)">
+                                        <div class="flex flex-wrap items-center gap-2" data-kamus-add-form @click.stop>
+                                            <div class="min-w-40">
+                                                <x-filament::input.wrapper>
+                                                    <select
+                                                        class="fi-select-input block w-full border-none bg-transparent py-1.5 pe-8 ps-3 text-base text-gray-950 transition duration-75 focus:ring-0 dark:text-white sm:text-sm sm:leading-6"
+                                                        x-model="edit.brandId"
+                                                        data-kamus-edit
+                                                    >
+                                                        <template x-for="brand in brands" :key="'edit-' + brand.id">
+                                                            <option :value="brand.id" x-text="brand.brand"></option>
+                                                        </template>
+                                                    </select>
+                                                </x-filament::input.wrapper>
+                                            </div>
+                                            <div class="min-w-44">
+                                                <x-filament::input.wrapper>
+                                                    <x-filament::input
+                                                        type="text"
+                                                        x-model="edit.value"
+                                                        data-kamus-model
+                                                        @keydown.enter.prevent="saveEdit()"
+                                                        @keydown.escape.prevent="cancelEdit()"
+                                                    />
+                                                </x-filament::input.wrapper>
+                                            </div>
+                                        </div>
                                     </template>
-                                    <template x-if="!(edit.kind === 'brand' && Number(edit.id) === Number(device.id))">
-                                        <span x-text="device.brand"></span>
-                                    </template>
-                                </td>
-                                <td
-                                    class="fi-ta-cell px-3 py-4 text-sm text-gray-950 dark:text-white cursor-pointer"
-                                    title="Klik dua kali untuk ganti tipe HP"
-                                    @dblclick.prevent="beginModelEdit(device)"
-                                >
-                                    <template x-if="edit.kind === 'model' && Number(edit.id) === Number(device.id)">
-                                        <x-filament::input.wrapper>
-                                            <x-filament::input
-                                                type="text"
-                                                x-model="edit.value"
-                                                data-kamus-edit
-                                                @keydown.enter.prevent="saveEdit()"
-                                                @keydown.escape.prevent="cancelEdit()"
-                                                @blur="saveEdit()"
-                                                @click.stop
-                                            />
-                                        </x-filament::input.wrapper>
-                                    </template>
-                                    <template x-if="!(edit.kind === 'model' && Number(edit.id) === Number(device.id))">
-                                        <span x-text="device.model"></span>
+                                    <template x-if="!(edit.kind === 'device' && Number(edit.id) === Number(device.id))">
+                                        <span x-text="deviceLabel(device)"></span>
                                     </template>
                                 </td>
                                 <template x-for="type in types" :key="device.id + '-' + type.id">

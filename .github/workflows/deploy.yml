@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: FTP Deploy
-        uses: SamKirkland/FTP-Deploy-Action@v4
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -21,5 +21,47 @@ jobs:
           server-dir: /public_html/poskonter/
           protocol: ftp
           port: 21
-          timeout: 60000
+          timeout: 600000
           log-level: minimal
+
+      - name: Run migrations on hosting
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST || secrets.FTP_HOST }}
+          username: ${{ secrets.SSH_USERNAME || secrets.FTP_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD || secrets.FTP_PASSWORD }}
+          port: ${{ secrets.SSH_PORT || '65002' }}
+          command_timeout: 10m
+          script: |
+            set -e
+            APP_DIR=""
+            for dir in "$HOME/public_html/poskonter" "$HOME/public_html"; do
+              if [ -f "$dir/artisan" ]; then
+                APP_DIR="$dir"
+                break
+              fi
+            done
+            if [ -z "$APP_DIR" ]; then
+              for dir in "$HOME"/domains/*/public_html/poskonter "$HOME"/domains/*/public_html; do
+                if [ -f "$dir/artisan" ]; then
+                  APP_DIR="$dir"
+                  break
+                fi
+              done
+            fi
+            if [ -z "$APP_DIR" ]; then
+              echo "artisan tidak ditemukan di hosting"
+              exit 1
+            fi
+            cd "$APP_DIR"
+            PHP_BIN="$(command -v php || true)"
+            if [ -z "$PHP_BIN" ]; then
+              PHP_BIN="$(ls /usr/bin/php8* /opt/alt/php8*/usr/bin/php 2>/dev/null | sort -V | tail -n 1)"
+            fi
+            if [ -z "$PHP_BIN" ]; then
+              echo "php tidak ditemukan di hosting"
+              exit 1
+            fi
+            "$PHP_BIN" artisan migrate --force
+            "$PHP_BIN" artisan view:clear
+            "$PHP_BIN" artisan config:clear

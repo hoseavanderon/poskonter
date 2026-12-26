@@ -20,6 +20,8 @@ class RepairDictionaryTest extends TestCase
             ->assertOk()
             ->assertSee('Kamus Service', false)
             ->assertSee('Klik + Brand atau + Servis untuk menambah', false)
+            ->assertSee('deviceLabel(device)', false)
+            ->assertDontSee('<th>Brand</th>', false)
             ->assertDontSee('>Simpan</button>', false);
 
         $this->actingAs($user)

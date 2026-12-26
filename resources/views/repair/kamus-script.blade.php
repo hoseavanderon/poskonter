@@ -26,8 +26,7 @@
                 return this.devices.filter((device) => {
                     if (this.brandFilter && Number(device.repair_brand_id) !== Number(this.brandFilter)) return false;
                     if (!q) return true;
-                    return String(device.model).toLowerCase().includes(q)
-                        || String(device.brand).toLowerCase().includes(q);
+                    return this.deviceLabel(device).toLowerCase().includes(q);
                 });
             },
 
@@ -80,7 +79,7 @@
 
             onDocumentClick(event) {
                 if (!this.$el.isConnected || this.ignoreOutside || this.modal.kind || this.saving) return;
-                if (this.edit.kind !== 'new-device') return;
+                if (this.edit.kind !== 'new-device' && this.edit.kind !== 'device') return;
                 if (event.target.closest('[data-kamus-add-form]') || event.target.closest('[data-kamus-dd-menu]')) return;
                 this.saveEdit();
             },
@@ -113,8 +112,14 @@
                 return brand ? brand.brand : '';
             },
 
+            deviceLabel(device) {
+                return [device.brand, device.model].filter(Boolean).join(' ');
+            },
+
             currentBrandId() {
-                return this.edit.kind === 'new-device' ? this.edit.brandId : this.edit.value;
+                return (this.edit.kind === 'new-device' || this.edit.kind === 'device')
+                    ? this.edit.brandId
+                    : this.edit.value;
             },
 
             focusEdit() {
@@ -204,6 +209,21 @@
                 this.focusEdit();
             },
 
+            beginDeviceEdit(device) {
+                this.edit = {
+                    kind: 'device',
+                    id: device.id,
+                    typeId: null,
+                    value: device.model,
+                    brandId: String(device.repair_brand_id),
+                };
+                this.ignoreOutside = true;
+                this.$nextTick(() => {
+                    this.ignoreOutside = false;
+                    this.focusEdit();
+                });
+            },
+
             beginTypeRename(type) {
                 this.edit = { kind: 'type', id: type.id, typeId: null, value: type.name, brandId: '' };
                 this.focusEdit();
@@ -263,7 +283,7 @@
             },
 
             pickBrand(brand) {
-                if (this.edit.kind === 'new-device') {
+                if (this.edit.kind === 'new-device' || this.edit.kind === 'device') {
                     this.edit.brandId = String(brand.id);
                     this.brandMenuOpen = false;
                     this.$nextTick(() => {
@@ -288,7 +308,7 @@
             async saveEdit() {
                 if (this.skipBlur || this.saving || !this.edit.kind) return;
                 const kind = this.edit.kind;
-                if (kind === 'new-device' && this.brandMenuOpen) {
+                if ((kind === 'new-device' || kind === 'device') && this.brandMenuOpen) {
                     this.brandMenuOpen = false;
                     return;
                 }
@@ -317,6 +337,22 @@
                         await this.request(kamusBase + '/devices/' + device.id, {
                             method: 'PATCH',
                             body: JSON.stringify({ repair_brand_id: device.repair_brand_id, model }),
+                        });
+                        this.showToast('Tipe HP diubah.');
+                    } else if (kind === 'device') {
+                        const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
+                        const model = this.edit.value.trim();
+                        if (!device) return this.cancelEdit();
+                        if (!this.edit.brandId || !model) {
+                            this.showToast('Pilih brand dan isi tipe HP.', false);
+                            return;
+                        }
+                        if (Number(device.repair_brand_id) === Number(this.edit.brandId) && device.model === model) {
+                            return this.cancelEdit();
+                        }
+                        await this.request(kamusBase + '/devices/' + device.id, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ repair_brand_id: Number(this.edit.brandId), model }),
                         });
                         this.showToast('Tipe HP diubah.');
                     } else if (kind === 'type') {
