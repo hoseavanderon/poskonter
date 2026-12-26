@@ -467,10 +467,18 @@
         }
 
         @media (max-width: 640px) {
+            .hist-tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
             .hist-tab {
-                padding-left: 6px;
-                padding-right: 6px;
-                font-size: 14px;
+                flex: 1 0 auto;
+                min-width: max-content;
+                padding-left: 8px;
+                padding-right: 8px;
+                font-size: 12px;
+                white-space: nowrap;
             }
         }
 
@@ -931,6 +939,222 @@
             .hist-board {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
             }
+        }
+
+        .hist-chart-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .hist-chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hist-chart-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            background: #F2F2F7;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        html.dark .hist-chart-chip {
+            background: #2C2C2E;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .hist-chart-chip.is-on {
+            color: var(--text-primary);
+            background: #FFFFFF;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        html.dark .hist-chart-chip.is-on {
+            background: #3A3A3C;
+            box-shadow: none;
+        }
+
+        .hist-chart-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: currentColor;
+            opacity: 0.35;
+        }
+
+        .hist-chart-chip.is-on .hist-chart-dot {
+            opacity: 1;
+        }
+
+        .hist-chart-chip.is-produk .hist-chart-dot { background: #007AFF; }
+        .hist-chart-chip.is-digital .hist-chart-dot { background: #34C759; }
+        .hist-chart-chip.is-tarik .hist-chart-dot { background: #FF3B30; }
+        .hist-chart-chip.is-tf .hist-chart-dot { background: #FF9500; }
+
+        .hist-chart-kpis {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        @media (min-width: 720px) {
+            .hist-chart-kpis {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        .hist-chart-kpi {
+            min-width: 0;
+            padding: 12px 12px 11px;
+            border-radius: 16px;
+            background: #F2F2F7;
+        }
+
+        html.dark .hist-chart-kpi {
+            background: #2C2C2E;
+        }
+
+        .hist-chart-kpi .hist-tile-v.is-tarik { color: #FF3B30; }
+        .hist-chart-kpi .hist-tile-v.is-tf { color: #FF9500; }
+        html.dark .hist-chart-kpi .hist-tile-v.is-tarik { color: #FF453A; }
+        html.dark .hist-chart-kpi .hist-tile-v.is-tf { color: #FF9F0A; }
+
+        .hist-chart-frame {
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+            padding-top: 92px;
+            margin-top: -92px;
+        }
+
+        .hist-chart-y {
+            flex: 0 0 48px;
+            position: relative;
+            height: 300px;
+        }
+
+        .hist-chart-y span {
+            position: absolute;
+            right: 0;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .hist-chart-scroll {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .hist-chart-svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-height: 280px;
+        }
+
+        .hist-chart-grid {
+            stroke: var(--divider);
+            stroke-width: 1;
+        }
+
+        .hist-chart-axis {
+            fill: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .hist-chart-bar {
+            cursor: pointer;
+        }
+
+        .hist-chart-bar.is-dim {
+            opacity: 0.38;
+        }
+
+        .hist-chart-line {
+            fill: none;
+            stroke-width: 2.2;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+        }
+
+        .hist-chart-line.is-tarik { stroke: #FF3B30; }
+        .hist-chart-line.is-tf { stroke: #FF9500; }
+
+        .hist-chart-point.is-tarik { fill: #FF3B30; }
+        .hist-chart-point.is-tf { fill: #FF9500; }
+
+        .hist-chart-guide {
+            stroke: rgba(0, 122, 255, 0.35);
+            stroke-width: 1;
+            stroke-dasharray: 3 4;
+        }
+
+        .hist-chart-tip {
+            position: absolute;
+            z-index: 2;
+            min-width: 168px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: #FFFFFF;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+            pointer-events: none;
+            transform: translate(-50%, calc(-100% - 10px));
+        }
+
+        html.dark .hist-chart-tip {
+            background: #1C1C1E;
+            border-color: rgba(255, 255, 255, 0.10);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        .hist-chart-tip-date {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .hist-chart-tip-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .hist-chart-tip-row strong {
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hist-chart-peak {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--text-secondary);
         }
 
         .hist-day-list {
@@ -1400,7 +1624,7 @@
         </div>
 
         <!-- DATE SLIDER -->
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-4 smooth-scroll" x-show="activeTab !== 'harian'">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-4 smooth-scroll" x-show="!isDailyTab()">
             <template x-for="day in days" :key="day">
                 <button @click="selectedDate = day; fetchData();"
                     class="hist-chip transition-all duration-300 ease-out"
@@ -1413,9 +1637,9 @@
 
         <!-- MAIN GRID -->
         <div class="grid grid-cols-1 gap-5"
-            :class="activeTab === 'harian' ? '' : 'lg:grid-cols-[1fr_2fr]'">
+            :class="isDailyTab() ? '' : 'lg:grid-cols-[1fr_2fr]'">
 
-            <div id="summaryBox" x-show="activeTab !== 'harian'"
+            <div id="summaryBox" x-show="!isDailyTab()"
                 class="hist-card hist-enter-card p-6 text-[15px] space-y-6 leading-normal" data-enter="1">
 
                 <!-- HEADER -->
@@ -1593,7 +1817,7 @@
 
             <!-- RIGHT SIDE -->
             <div class="flex flex-col gap-5 overflow-y-auto no-scrollbar" x-ref="rightSide"
-                :style="activeTab === 'harian' ? '' : 'max-height: calc(110vh - 100px);'">
+                :style="isDailyTab() ? '' : 'max-height: calc(110vh - 100px);'">
 
                 <!-- TABS -->
                 <div class="hist-tabs">
@@ -1613,6 +1837,12 @@
                         class="hist-tab"
                         :class="{ 'is-on': activeTab === 'harian' }">
                         Per tanggal
+                    </button>
+
+                    <button type="button" @click="openHistoryTab('grafik')"
+                        class="hist-tab"
+                        :class="{ 'is-on': activeTab === 'grafik' }">
+                        Grafik
                     </button>
                 </div>
 
@@ -1978,6 +2208,114 @@
                     </div>
                 </div>
 
+                <div x-show="activeTab === 'grafik'"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 translate-y-2"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    class="hist-tab-panel">
+
+                    <div x-show="dailyLoading" class="hist-empty">
+                        <p>Memuat grafik tiap tanggal...</p>
+                    </div>
+
+                    <div x-show="!dailyLoading && dailyError" class="hist-empty">
+                        <p x-text="dailyError"></p>
+                    </div>
+
+                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length === 0" class="hist-empty">
+                        <p>Tidak ada transaksi pada rentang ini.</p>
+                    </div>
+
+                    <div x-show="!dailyLoading && !dailyError && dailySummaries.length > 0"
+                        class="hist-card hist-enter-card p-5" data-enter="2">
+                        <div class="hist-chart-head">
+                            <div>
+                                <p class="text-[12px] uppercase tracking-wider hist-muted">Grafik per tanggal</p>
+                                <h3 class="text-[18px] font-semibold hist-title mt-1" x-text="chartRangeLabel()"></h3>
+                            </div>
+                            <div class="hist-chart-legend">
+                                <button type="button" class="hist-chart-chip is-produk"
+                                    :class="{ 'is-on': chartShow.produk }"
+                                    @click="toggleChartSeries('produk')">
+                                    <span class="hist-chart-dot"></span> Produk
+                                </button>
+                                <button type="button" class="hist-chart-chip is-digital"
+                                    :class="{ 'is-on': chartShow.digital }"
+                                    @click="toggleChartSeries('digital')">
+                                    <span class="hist-chart-dot"></span> Digital
+                                </button>
+                                <button type="button" class="hist-chart-chip is-tarik"
+                                    :class="{ 'is-on': chartShow.tarik }"
+                                    @click="toggleChartSeries('tarik')">
+                                    <span class="hist-chart-dot"></span> Tarik
+                                </button>
+                                <button type="button" class="hist-chart-chip is-tf"
+                                    :class="{ 'is-on': chartShow.tf }"
+                                    @click="toggleChartSeries('tf')">
+                                    <span class="hist-chart-dot"></span> TF
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="hist-chart-kpis">
+                            <div class="hist-chart-kpi">
+                                <span class="hist-tile-k">Produk</span>
+                                <span class="hist-tile-v" x-text="formatCurrency(chartTotals.produk)"></span>
+                            </div>
+                            <div class="hist-chart-kpi">
+                                <span class="hist-tile-k">Digital</span>
+                                <span class="hist-tile-v" x-text="formatCurrency(chartTotals.digital)"></span>
+                            </div>
+                            <div class="hist-chart-kpi">
+                                <span class="hist-tile-k">Tarik</span>
+                                <span class="hist-tile-v is-tarik" x-text="formatCurrency(chartTotals.tarik)"></span>
+                            </div>
+                            <div class="hist-chart-kpi">
+                                <span class="hist-tile-k">TF</span>
+                                <span class="hist-tile-v is-tf" x-text="formatCurrency(chartTotals.tf)"></span>
+                            </div>
+                        </div>
+
+                        <div class="hist-chart-frame">
+                            <div class="hist-chart-y" x-ref="chartY" aria-hidden="true"></div>
+                            <div class="hist-chart-scroll" x-ref="chartScroll"
+                                @pointerleave="clearChartHover()">
+                            <svg class="hist-chart-svg" x-ref="dailyChartSvg"
+                                @pointermove="onChartPointer($event)"
+                                @pointerdown="onChartPointer($event)">
+                                <g x-ref="chartBody"></g>
+                                <line class="hist-chart-guide" x-ref="chartGuide"
+                                    style="display:none"></line>
+                            </svg>
+
+                            <div class="hist-chart-tip" x-show="chartHover"
+                                :style="chartHover ? ('left:' + chartHover.tipX + 'px; top:' + chartHover.tipY + 'px') : ''">
+                                <div class="hist-chart-tip-date" x-text="chartHover ? formatIsoTanggal(chartHover.date) : ''"></div>
+                                <div class="hist-chart-tip-row" x-show="chartShow.produk">
+                                    <span>Produk</span>
+                                    <strong x-text="chartHover ? formatCurrency(chartHover.produk) : ''"></strong>
+                                </div>
+                                <div class="hist-chart-tip-row" x-show="chartShow.digital">
+                                    <span>Digital</span>
+                                    <strong x-text="chartHover ? formatCurrency(chartHover.digital) : ''"></strong>
+                                </div>
+                                <div class="hist-chart-tip-row" x-show="chartShow.tarik">
+                                    <span>Tarik</span>
+                                    <strong x-text="chartHover ? formatCurrency(chartHover.tarik) : ''"></strong>
+                                </div>
+                                <div class="hist-chart-tip-row" x-show="chartShow.tf">
+                                    <span>TF</span>
+                                    <strong x-text="chartHover ? formatCurrency(chartHover.tf) : ''"></strong>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <p class="hist-chart-peak" x-show="chartPeak"
+                            x-text="chartPeak ? ('Hari tertinggi: ' + formatIsoTanggal(chartPeak.date) + ' · ' + formatCurrency(chartPeak.total)) : ''"></p>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
@@ -2021,6 +2359,8 @@
                 dailySummaries: [],
                 dailyLoading: false,
                 dailyError: '',
+                chartShow: { produk: true, digital: true, tarik: false, tf: false },
+                chartHover: null,
                 copiedDate: '',
                 expandedDay: '',
                 openDayDate: '',
@@ -2112,7 +2452,7 @@
 
                     this.selectedDate = 1;
                     this.fetchData();
-                    if (this.activeTab === 'harian') this.fetchDailySummaries();
+                    if (this.isDailyTab()) this.fetchDailySummaries();
                 },
 
                 get selectedMonthNumber() {
@@ -2209,9 +2549,22 @@
                     this.selectedDate = d;
                 },
 
+                isDailyTab() {
+                    return this.activeTab === 'harian' || this.activeTab === 'grafik';
+                },
+
                 openHistoryTab(tab) {
                     this.activeTab = tab;
-                    if (tab === 'harian') this.fetchDailySummaries();
+                    this.clearChartHover();
+                    if (this.isDailyTab()) this.fetchDailySummaries();
+                    if (tab === 'grafik') this.$nextTick(() => this.renderDailyChart());
+                    this.$nextTick(() => {
+                        this.$el.querySelector('.hist-tab.is-on')?.scrollIntoView({
+                            inline: 'nearest',
+                            block: 'nearest',
+                            behavior: 'smooth',
+                        });
+                    });
                 },
 
                 dailyRange() {
@@ -2255,12 +2608,264 @@
                         this.openDaySection = '';
                         this.openDayAppId = '';
                         this.openDayAppName = '';
+                        this.clearChartHover();
                     } catch (error) {
                         this.dailySummaries = [];
                         this.dailyError = 'Ringkasan tanggal gagal dimuat.';
                     } finally {
                         this.dailyLoading = false;
+                        if (this.activeTab === 'grafik') {
+                            this.$nextTick(() => this.renderDailyChart());
+                        }
                     }
+                },
+
+                toggleChartSeries(key) {
+                    const next = { ...this.chartShow, [key]: !this.chartShow[key] };
+                    if (!next.produk && !next.digital && !next.tarik && !next.tf) return;
+                    this.chartShow = next;
+                    this.clearChartHover();
+                    this.$nextTick(() => this.renderDailyChart());
+                },
+
+                chartRangeLabel() {
+                    const range = this.dailyRange();
+                    return this.formatRangeTanggal(range.from, range.to);
+                },
+
+                chartFilledDays() {
+                    const range = this.dailyRange();
+                    if (!range.from || !range.to) return [];
+                    const byDate = {};
+                    (this.dailySummaries || []).forEach((day) => {
+                        byDate[day.date] = day;
+                    });
+                    const days = [];
+                    const cursor = new Date(range.from + 'T00:00:00');
+                    const end = new Date(range.to + 'T00:00:00');
+                    while (cursor <= end) {
+                        const iso = this.formatDate(cursor);
+                        const src = byDate[iso] || {};
+                        days.push({
+                            date: iso,
+                            label: String(cursor.getDate()),
+                            produk: Number(src.total_penjualan || 0),
+                            digital: Number(src.digital_total || 0),
+                            tarik: Number(src.total_tarik || 0),
+                            tf: Number(src.total_tf || 0),
+                        });
+                        cursor.setDate(cursor.getDate() + 1);
+                    }
+                    return days;
+                },
+
+                get chartTotals() {
+                    return this.chartFilledDays().reduce((sum, day) => {
+                        sum.produk += day.produk;
+                        sum.digital += day.digital;
+                        sum.tarik += day.tarik;
+                        sum.tf += day.tf;
+                        return sum;
+                    }, { produk: 0, digital: 0, tarik: 0, tf: 0 });
+                },
+
+                get chartPeak() {
+                    const days = this.chartFilledDays();
+                    let peak = null;
+                    days.forEach((day) => {
+                        const total = Number(day.produk || 0) + Number(day.digital || 0);
+                        if (!peak || total > peak.total) {
+                            peak = { date: day.date, total };
+                        }
+                    });
+                    return peak && peak.total > 0 ? peak : null;
+                },
+
+                chartDayValue(day) {
+                    let barTotal = 0;
+                    if (this.chartShow.produk) barTotal += Number(day.produk || 0);
+                    if (this.chartShow.digital) barTotal += Number(day.digital || 0);
+                    let lineMax = 0;
+                    if (this.chartShow.tarik) lineMax = Math.max(lineMax, Number(day.tarik || 0));
+                    if (this.chartShow.tf) lineMax = Math.max(lineMax, Number(day.tf || 0));
+                    return Math.max(barTotal, lineMax);
+                },
+
+                niceChartMax(value) {
+                    const n = Number(value || 0);
+                    if (n <= 0) return 1;
+                    const exp = Math.pow(10, Math.floor(Math.log10(n)));
+                    const f = n / exp;
+                    const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+                    return nice * exp;
+                },
+
+                formatChartTick(value) {
+                    const n = Number(value || 0);
+                    if (n >= 1000000) {
+                        return (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+                    }
+                    if (n >= 1000) {
+                        return (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb';
+                    }
+                    if (n > 0 && n < 1) return '0';
+                    return String(Math.round(n));
+                },
+
+                get dailyChart() {
+                    const days = this.chartFilledDays();
+                    const plotLeft = 10;
+                    const plotRightPad = 12;
+                    const plotTop = 16;
+                    const plotBottomPad = 32;
+                    const height = 300;
+                    const step = days.length > 45 ? 22 : days.length > 31 ? 26 : 32;
+                    const width = Math.max(640, plotLeft + plotRightPad + Math.max(days.length, 1) * step);
+                    const plotRight = width - plotRightPad;
+                    const plotBottom = height - plotBottomPad;
+                    const plotH = plotBottom - plotTop;
+                    const rawMax = Math.max(0, ...days.map((day) => this.chartDayValue(day)));
+                    const maxValue = rawMax <= 0 ? 100000 : this.niceChartMax(rawMax);
+                    const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                        const value = maxValue * ratio;
+                        return {
+                            value,
+                            y: plotBottom - plotH * ratio,
+                            label: this.formatChartTick(value),
+                        };
+                    });
+                    const barWidth = Math.max(8, Math.min(18, step * 0.52));
+                    const labelEvery = days.length > 45 ? 5 : days.length > 31 ? 2 : 1;
+                    const bars = days.map((day, index) => {
+                        const cx = plotLeft + index * step + step / 2;
+                        const x = cx - barWidth / 2;
+                        const produkH = this.chartShow.produk ? (day.produk / maxValue) * plotH : 0;
+                        const digitalH = this.chartShow.digital ? (day.digital / maxValue) * plotH : 0;
+                        const stackH = produkH + digitalH;
+                        const digitalY = plotBottom - stackH;
+                        const produkY = plotBottom - produkH;
+                        return {
+                            ...day,
+                            cx,
+                            x,
+                            width: barWidth,
+                            produkH,
+                            digitalH,
+                            produkY,
+                            digitalY,
+                            tarikY: plotBottom - (day.tarik / maxValue) * plotH,
+                            tfY: plotBottom - (day.tf / maxValue) * plotH,
+                            showLabel: index % labelEvery === 0 || index === days.length - 1,
+                        };
+                    });
+                    const tarikPoints = bars.map((bar) => `${bar.cx},${bar.tarikY}`).join(' ');
+                    const tfPoints = bars.map((bar) => `${bar.cx},${bar.tfY}`).join(' ');
+                    return {
+                        width,
+                        height,
+                        plotLeft,
+                        plotRight,
+                        plotTop,
+                        plotBottom,
+                        ticks,
+                        bars,
+                        tarikPoints,
+                        tfPoints,
+                    };
+                },
+
+                renderDailyChart() {
+                    const svg = this.$refs.dailyChartSvg;
+                    const body = this.$refs.chartBody;
+                    const yAxis = this.$refs.chartY;
+                    if (!svg || !body) return;
+                    const chart = this.dailyChart;
+                    svg.setAttribute('viewBox', `0 0 ${chart.width} ${chart.height}`);
+                    svg.style.minWidth = chart.width + 'px';
+                    if (yAxis) {
+                        yAxis.innerHTML = chart.ticks.map((tick) => {
+                            const top = (tick.y / chart.height) * 100;
+                            return `<span style="top:${top}%">${tick.label}</span>`;
+                        }).join('');
+                    }
+
+                    const parts = [];
+                    chart.ticks.forEach((tick) => {
+                        parts.push(`<line class="hist-chart-grid" x1="${chart.plotLeft}" x2="${chart.plotRight}" y1="${tick.y}" y2="${tick.y}"></line>`);
+                    });
+                    chart.bars.forEach((bar) => {
+                        if (this.chartShow.produk && bar.produkH > 0) {
+                            parts.push(`<rect class="hist-chart-bar" x="${bar.x}" y="${bar.produkY}" width="${bar.width}" height="${bar.produkH}" rx="4" fill="#007AFF"></rect>`);
+                        }
+                        if (this.chartShow.digital && bar.digitalH > 0) {
+                            parts.push(`<rect class="hist-chart-bar" x="${bar.x}" y="${bar.digitalY}" width="${bar.width}" height="${bar.digitalH}" rx="4" fill="#34C759"></rect>`);
+                        }
+                        if (bar.showLabel) {
+                            parts.push(`<text class="hist-chart-axis" text-anchor="middle" x="${bar.cx}" y="${chart.height - 10}">${bar.label}</text>`);
+                        }
+                    });
+                    if (this.chartShow.tarik && chart.tarikPoints) {
+                        parts.push(`<polyline class="hist-chart-line is-tarik" points="${chart.tarikPoints}"></polyline>`);
+                        chart.bars.forEach((bar) => {
+                            parts.push(`<circle class="hist-chart-point is-tarik" r="3.2" cx="${bar.cx}" cy="${bar.tarikY}"></circle>`);
+                        });
+                    }
+                    if (this.chartShow.tf && chart.tfPoints) {
+                        parts.push(`<polyline class="hist-chart-line is-tf" points="${chart.tfPoints}"></polyline>`);
+                        chart.bars.forEach((bar) => {
+                            parts.push(`<circle class="hist-chart-point is-tf" r="3.2" cx="${bar.cx}" cy="${bar.tfY}"></circle>`);
+                        });
+                    }
+                    body.innerHTML = parts.join('');
+                    this.syncChartGuide();
+                },
+
+                clearChartHover() {
+                    this.chartHover = null;
+                    this.syncChartGuide();
+                },
+
+                syncChartGuide() {
+                    const guide = this.$refs.chartGuide;
+                    const chart = this.dailyChart;
+                    if (!guide) return;
+                    if (!this.chartHover) {
+                        guide.style.display = 'none';
+                        return;
+                    }
+                    guide.style.display = '';
+                    guide.setAttribute('x1', this.chartHover.cx);
+                    guide.setAttribute('x2', this.chartHover.cx);
+                    guide.setAttribute('y1', chart.plotTop);
+                    guide.setAttribute('y2', chart.plotBottom);
+                },
+
+                onChartPointer(event) {
+                    const svg = this.$refs.dailyChartSvg;
+                    const scroll = this.$refs.chartScroll;
+                    if (!svg || !scroll || !this.dailyChart.bars.length) return;
+                    const rect = svg.getBoundingClientRect();
+                    if (!rect.width) return;
+                    const scaleX = this.dailyChart.width / rect.width;
+                    const x = (event.clientX - rect.left) * scaleX;
+                    let nearest = this.dailyChart.bars[0];
+                    this.dailyChart.bars.forEach((bar) => {
+                        if (Math.abs(bar.cx - x) < Math.abs(nearest.cx - x)) nearest = bar;
+                    });
+                    const scrollRect = scroll.getBoundingClientRect();
+                    const tipX = nearest.cx / scaleX + (rect.left - scrollRect.left) + scroll.scrollLeft;
+                    const stackTop = Math.min(
+                        this.chartShow.produk || this.chartShow.digital ? Math.min(nearest.produkY, nearest.digitalY) : this.dailyChart.plotBottom,
+                        this.chartShow.tarik ? nearest.tarikY : this.dailyChart.plotBottom,
+                        this.chartShow.tf ? nearest.tfY : this.dailyChart.plotBottom
+                    );
+                    const tipY = (rect.top - scrollRect.top) + stackTop / (rect.height / this.dailyChart.height) + scroll.scrollTop;
+                    this.chartHover = {
+                        ...nearest,
+                        tipX,
+                        tipY: Math.max(28, tipY),
+                    };
+                    this.syncChartGuide();
                 },
 
                 dayNumber(iso) {
@@ -2461,7 +3066,7 @@
 
                 async fetchData() {
                     this.isRangeActive = false;
-                    if (this.activeTab === 'harian') this.fetchDailySummaries();
+                    if (this.isDailyTab()) this.fetchDailySummaries();
 
                     const monthNum = this.selectedMonthNumber;
                     const day = String(this.selectedDate).padStart(2, '0');
@@ -2551,7 +3156,7 @@
                 async fetchDataRange() {
                     if (!this.fromDate || !this.toDate) return;
                     this.isRangeActive = true;
-                    if (this.activeTab === 'harian') this.fetchDailySummaries();
+                    if (this.isDailyTab()) this.fetchDailySummaries();
 
                     try {
                         const res = await fetch(`/riwayat/data-range?from=${this.fromDate}&to=${this.toDate}`);
