@@ -3799,6 +3799,15 @@
                                 </svg>
                                 Input Manual
                             </button>
+
+                            <button type="button" data-pos-tab="kamus" @click="activeTab = 'kamus'"
+                                :class="activeTab === 'kamus' ? 'is-pos-seg-on' : ''"
+                                class="px-4 py-2 rounded-xl font-semibold text-[16px] transition inline-flex items-center gap-2">
+                                <svg class="pos-ico pos-tab-ico">
+                                    <use href="#pos-i-wrench"></use>
+                                </svg>
+                                Kamus Service
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -5217,6 +5226,10 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 </div>
             </div>
 
+            <div x-show="activeTab === 'kamus'" class="pos-manual-pane" x-cloak>
+                @include('repair.kamus')
+            </div>
+
             {{-- 🧾 Modal Konfirmasi Manual --}}
             <div x-show="showManualConfirm" class="pos-modal-overlay" x-cloak x-transition>
                 <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 w-[95%] max-w-2xl shadow-2xl relative overflow-hidden"
@@ -5963,6 +5976,13 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     </svg>
                     <span>Manual</span>
                 </button>
+                <button type="button" @click="activeTab = 'kamus'"
+                    :class="activeTab === 'kamus' ? 'is-on' : ''">
+                    <svg class="pos-ico">
+                        <use href="#pos-i-wrench"></use>
+                    </svg>
+                    <span>Kamus</span>
+                </button>
                 <button type="button" class="is-book" @click="handleCloseBook()">
                     <svg class="pos-ico">
                         <use href="#pos-i-book"></use>
@@ -6369,7 +6389,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
         function posApp() {
             return {
                 // ======== STATE GLOBAL ========
-                activeTab: 'physical', // 'physical' | 'digital' | 'manual'
+                activeTab: 'physical', // 'physical' | 'digital' | 'manual' | 'kamus'
                 _tabHotkeyTimer: null,
                 _tabHotkeyKey: null,
                 _scanBuffer: '',

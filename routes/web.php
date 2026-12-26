@@ -10,6 +10,7 @@ use App\Http\Controllers\InventoryHistoryController;
 use App\Http\Controllers\StokBarangController;
 use App\Http\Controllers\BarangMasukController;
 use App\Http\Controllers\CetakBarcodeController;
+use App\Http\Controllers\RepairDictionaryController;
 
 // Redirect ke login saat akses root
 Route::get('/', function () {
@@ -58,6 +59,15 @@ Route::middleware([
     Route::post('/pos/product-name', [PosController::class, 'updateProductName'])->name('pos.productName');
     Route::post('/pos/product-barcode', [PosController::class, 'updateProductBarcode'])->name('pos.productBarcode');
     Route::post('/pos/product-price', [PosController::class, 'updateProductPrice'])->name('pos.productPrice');
+
+    Route::get('/kamus-service', [RepairDictionaryController::class, 'index'])->name('kamus.service');
+    Route::post('/kamus-service/brands', [RepairDictionaryController::class, 'storeBrand']);
+    Route::patch('/kamus-service/brands/{repairBrand}', [RepairDictionaryController::class, 'updateBrand']);
+    Route::post('/kamus-service/devices', [RepairDictionaryController::class, 'storeDevice']);
+    Route::patch('/kamus-service/devices/{repairDevice}', [RepairDictionaryController::class, 'updateDevice']);
+    Route::post('/kamus-service/types', [RepairDictionaryController::class, 'storeType']);
+    Route::patch('/kamus-service/types/{repairServiceType}', [RepairDictionaryController::class, 'updateType']);
+    Route::put('/kamus-service/prices', [RepairDictionaryController::class, 'savePrice']);
 
 
 

@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class RepairDictionaryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_cashier_can_build_and_edit_the_service_dictionary(): void
+    {
+        $user = $this->cashier();
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Kamus Service', false);
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/brands', ['brand' => 'Vivo'])
+            ->assertOk()
+            ->assertJsonPath('dictionary.brands.0.brand', 'Vivo');
+
+        $brandId = $this->actingAs($user)->getJson('/kamus-service')->json('brands.0.id');
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/types', ['name' => 'Ganti LCD'])
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/devices', [
+                'repair_brand_id' => $brandId,
+                'model' => 'Y20',
+            ])
+            ->assertOk()
+            ->assertJsonPath('dictionary.devices.0.model', 'Y20');
+
+        $deviceId = $this->actingAs($user)->getJson('/kamus-service')->json('devices.0.id');
+        $typeId = $this->actingAs($user)->getJson('/kamus-service')->json('types.0.id');
+
+        $this->actingAs($user)
+            ->putJson('/kamus-service/prices', [
+                'repair_device_id' => $deviceId,
+                'repair_service_type_id' => $typeId,
+                'price' => 300,
+            ])
+            ->assertOk()
+            ->assertJsonPath('dictionary.devices.0.prices.' . $typeId, 300);
+
+        $this->actingAs($user)
+            ->patchJson('/kamus-service/devices/' . $deviceId, [
+                'repair_brand_id' => $brandId,
+                'model' => 'Y21',
+            ])
+            ->assertOk()
+            ->assertJsonPath('dictionary.devices.0.model', 'Y21');
+    }
+
+    private function cashier(): User
+    {
+        $outletId = DB::table('outlets')->insertGetId([
+            'name' => 'Utama',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return User::factory()->create([
+            'outlet_id' => $outletId,
+            'role' => 'Kasir',
+            'email_verified_at' => now(),
+        ]);
+    }
+}
