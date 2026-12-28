@@ -3536,6 +3536,17 @@
                 transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
             }
 
+            body.is-pos .kamus-brands.is-ready .kamus-brand-pill {
+                transition-property: transform, width, height !important;
+                transition-duration: 300ms !important;
+                transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+
+            body.is-pos .kamus-chip {
+                transition-property: color, background-color !important;
+                transition-duration: 220ms !important;
+            }
+
             body.is-pos .app-sidebar.-translate-x-full {
                 visibility: hidden !important;
                 pointer-events: none !important;

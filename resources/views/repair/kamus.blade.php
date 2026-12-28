@@ -45,13 +45,47 @@
     }
 
     .kamus-brands {
+        position: relative;
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         gap: 8px;
         margin-bottom: 14px;
     }
 
+    .kamus-brand-pill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 0;
+        width: 0;
+        height: 34px;
+        border-radius: 999px;
+        background: var(--accent, #007aff);
+        pointer-events: none;
+        transform: translate3d(0, 0, 0);
+        will-change: transform, width;
+        transition: none;
+    }
+
+    .kamus-brands.is-ready .kamus-brand-pill {
+        transition:
+            transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+            width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+            height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .kamus-brands-noanim .kamus-brand-pill {
+        transition: none !important;
+    }
+
+    .kamus-brands:not(.is-ready) .kamus-brand-pill {
+        visibility: hidden;
+    }
+
     .kamus-chip {
+        position: relative;
+        z-index: 1;
         height: 34px;
         padding: 0 12px;
         border: 0;
@@ -61,11 +95,50 @@
         font-size: 13px;
         font-weight: 650;
         cursor: pointer;
+        user-select: none;
+        transition:
+            color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .kamus-chip.is-on {
         background: #007aff;
         color: #fff;
+    }
+
+    .kamus-brands.is-ready .kamus-chip.is-on {
+        background: transparent;
+        color: #fff;
+    }
+
+    .kamus-chip.is-editing {
+        cursor: text;
+        user-select: text;
+    }
+
+    .kamus-chip input.kamus-chip-edit,
+    .kamus-chip input.kamus-chip-edit:focus {
+        min-width: 3ch;
+        max-width: 148px;
+        height: 26px;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        color: inherit !important;
+        -webkit-text-fill-color: currentColor !important;
+        font: inherit;
+        font-weight: 650;
+        outline: none !important;
+        box-shadow: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .kamus-brand-pill,
+        .kamus-chip {
+            transition: none !important;
+        }
     }
 
     .kamus-table-wrap {
@@ -246,6 +319,29 @@
         color: #007aff;
     }
 
+    .kamus-dd-option.is-editing {
+        cursor: text;
+        background: var(--surface-secondary, #f2f2f7);
+    }
+
+    .kamus-dd-option input.kamus-dd-edit,
+    .kamus-dd-option input.kamus-dd-edit:focus {
+        width: 100%;
+        height: 28px;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        color: inherit !important;
+        -webkit-text-fill-color: currentColor !important;
+        font: inherit;
+        font-weight: 650;
+        outline: none !important;
+        box-shadow: none !important;
+        border-bottom: 1px solid #007aff !important;
+    }
+
     .kamus-modal-overlay {
         position: fixed;
         inset: 0;
@@ -340,13 +436,28 @@
             <input class="kamus-search" type="search" placeholder="Cari tipe HP" x-model="query">
         </div>
 
-        <div class="kamus-brands">
-            <button type="button" class="kamus-chip" :class="{ 'is-on': brandFilter === '' }"
-                @click="brandFilter = ''">Semua</button>
+        <div class="kamus-brands" x-ref="brandTabs">
+            <div class="kamus-brand-pill" x-ref="brandPill" aria-hidden="true"></div>
+            <button type="button" class="kamus-chip" data-brand-tab=""
+                :class="{ 'is-on': brandFilter === '' }"
+                @click="selectBrand('')">Semua</button>
             <template x-for="brand in brands" :key="brand.id">
-                <button type="button" class="kamus-chip" :class="{ 'is-on': Number(brandFilter) === Number(brand.id) }"
-                    @click="brandFilter = brand.id" @dblclick.prevent="beginBrandRename(brand)"
-                    x-text="brand.brand"></button>
+                <button type="button" class="kamus-chip" data-brand-tab
+                    :data-brand-id="brand.id"
+                    :class="{ 'is-on': Number(brandFilter) === Number(brand.id), 'is-editing': isBrandRename(brand.id) }"
+                    title="Klik dua kali untuk ubah nama brand"
+                    @click="selectBrand(brand.id)"
+                    @dblclick.prevent="beginBrandRename(brand)">
+                    <template x-if="isBrandRename(brand.id)">
+                        <input class="kamus-chip-edit" type="text" x-model="brandRename.value" data-kamus-brand-edit
+                            :style="'width:' + Math.max((brandRename.value || '').length, 3) + 'ch'"
+                            @keydown.enter.prevent="saveBrandRename()" @keydown.escape.prevent="cancelBrandRename()"
+                            @blur="saveBrandRename()" @click.stop @dblclick.stop>
+                    </template>
+                    <template x-if="!isBrandRename(brand.id)">
+                        <span x-text="brand.brand"></span>
+                    </template>
+                </button>
             </template>
             <button type="button" class="kamus-chip" title="Tambah brand" @click="openModal('brand')">+ Brand</button>
         </div>
@@ -379,16 +490,6 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-if="edit.kind === 'rename-brand'">
-                        <tr>
-                            <td colspan="99">
-                                <input class="kamus-edit" x-model="edit.value" placeholder="Nama brand" data-kamus-edit
-                                    @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
-                                    @blur="saveEdit()">
-                            </td>
-                        </tr>
-                    </template>
-
                     <template x-for="(device, index) in filteredDevices" :key="device.id">
                         <tr>
                             <td x-text="index + 1"></td>
@@ -464,9 +565,18 @@
         <div class="kamus-dd-menu" data-kamus-dd-menu x-show="brandMenuOpen" x-cloak :style="brandMenuStyle" @click.stop>
             <template x-for="brand in brands" :key="'menu-' + brand.id">
                 <button type="button" class="kamus-dd-option"
-                    :class="{ 'is-on': Number(currentBrandId()) === Number(brand.id) }"
-                    @click="pickBrand(brand)">
-                    <span x-text="brand.brand"></span>
+                    :class="{ 'is-on': Number(currentBrandId()) === Number(brand.id), 'is-editing': isBrandRename(brand.id) }"
+                    title="Klik dua kali untuk ubah nama brand"
+                    @click="onBrandOptionClick(brand)"
+                    @dblclick.prevent="onBrandOptionDblClick(brand)">
+                    <template x-if="isBrandRename(brand.id)">
+                        <input class="kamus-dd-edit" type="text" x-model="brandRename.value" data-kamus-brand-edit
+                            @keydown.enter.prevent="saveBrandRename()" @keydown.escape.prevent="cancelBrandRename()"
+                            @blur="saveBrandRename()" @click.stop @dblclick.stop>
+                    </template>
+                    <template x-if="!isBrandRename(brand.id)">
+                        <span x-text="brand.brand"></span>
+                    </template>
                 </button>
             </template>
         </div>

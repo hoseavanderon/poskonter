@@ -14,9 +14,9 @@
             <div class="flex flex-wrap items-center gap-2">
                 <button
                     type="button"
-                    class="fi-btn relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-75 focus-visible:ring-2 rounded-lg fi-btn-size-sm gap-1 px-2.5 py-1.5 text-sm inline-grid shadow-sm"
+                    class="fi-btn relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-200 focus-visible:ring-2 rounded-lg fi-btn-size-sm gap-1 px-2.5 py-1.5 text-sm inline-grid shadow-sm"
                     x-bind:class="brandFilter === '' ? 'bg-primary-600 text-white hover:bg-primary-500 dark:bg-primary-500' : 'bg-white text-gray-950 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 ring-1 ring-gray-950/10 dark:ring-white/20'"
-                    x-on:click="brandFilter = ''"
+                    x-on:click="selectBrand('')"
                 >
                     Semua
                 </button>
@@ -24,12 +24,30 @@
                 <template x-for="brand in brands" :key="brand.id">
                     <button
                         type="button"
-                        class="fi-btn relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-75 focus-visible:ring-2 rounded-lg fi-btn-size-sm gap-1 px-2.5 py-1.5 text-sm inline-grid shadow-sm bg-white text-gray-950 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 ring-1 ring-gray-950/10 dark:ring-white/20"
+                        class="fi-btn relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-200 focus-visible:ring-2 rounded-lg fi-btn-size-sm gap-1 px-2.5 py-1.5 text-sm inline-grid shadow-sm bg-white text-gray-950 hover:bg-gray-50 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 ring-1 ring-gray-950/10 dark:ring-white/20"
                         x-bind:class="Number(brandFilter) === Number(brand.id) ? 'bg-primary-600 text-white hover:bg-primary-500 dark:bg-primary-500 ring-transparent' : ''"
-                        x-on:click="brandFilter = brand.id"
+                        title="Klik dua kali untuk ubah nama brand"
+                        x-on:click="selectBrand(brand.id)"
                         x-on:dblclick.prevent="beginBrandRename(brand)"
-                        x-text="brand.brand"
-                    ></button>
+                    >
+                        <template x-if="isBrandRename(brand.id)">
+                            <input
+                                type="text"
+                                class="bg-transparent text-sm font-semibold outline-none"
+                                :style="'width:' + Math.max((brandRename.value || '').length, 3) + 'ch'"
+                                x-model="brandRename.value"
+                                data-kamus-brand-edit
+                                @keydown.enter.prevent="saveBrandRename()"
+                                @keydown.escape.prevent="cancelBrandRename()"
+                                @blur="saveBrandRename()"
+                                @click.stop
+                                @dblclick.stop
+                            />
+                        </template>
+                        <template x-if="!isBrandRename(brand.id)">
+                            <span x-text="brand.brand"></span>
+                        </template>
+                    </button>
                 </template>
 
                 <x-filament::button
@@ -112,24 +130,6 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 whitespace-nowrap dark:divide-white/5">
-                        <template x-if="edit.kind === 'rename-brand'">
-                            <tr class="fi-ta-row">
-                                <td class="fi-ta-cell px-3 py-4 sm:ps-6" colspan="99">
-                                    <x-filament::input.wrapper>
-                                        <x-filament::input
-                                            type="text"
-                                            x-model="edit.value"
-                                            placeholder="Nama brand"
-                                            data-kamus-edit
-                                            @keydown.enter.prevent="saveEdit()"
-                                            @keydown.escape.prevent="cancelEdit()"
-                                            @blur="saveEdit()"
-                                        />
-                                    </x-filament::input.wrapper>
-                                </td>
-                            </tr>
-                        </template>
-
                         <template x-for="(device, index) in filteredDevices" :key="device.id">
                             <tr class="fi-ta-row">
                                 <td class="fi-ta-cell px-3 py-4 text-sm text-gray-950 dark:text-white sm:ps-6" x-text="index + 1"></td>

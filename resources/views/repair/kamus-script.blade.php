@@ -13,9 +13,13 @@
             types: [],
             devices: [],
             edit: { kind: '', id: null, typeId: null, value: '', brandId: '' },
+            brandRename: { id: null, value: '' },
             skipBlur: false,
             brandMenuOpen: false,
             brandMenuStyle: '',
+            brandPickTimer: null,
+            renameFromMenu: false,
+            brandPillObserver: null,
             modal: { kind: '', value: '' },
             toast: { show: false, ok: true, message: '' },
             toastTimer: null,
@@ -75,10 +79,32 @@
             init() {
                 this.load();
                 document.addEventListener('click', (event) => this.onDocumentClick(event));
+                this.$watch('brandFilter', () => this.$nextTick(() => this.syncBrandPill()));
+                this.$watch('brands', () => this.$nextTick(() => this.syncBrandPill({ instant: true })));
+                this.$watch('loading', (loading) => {
+                    if (!loading) this.$nextTick(() => this.syncBrandPill({ instant: true }));
+                });
+                this.$watch('brandRename.value', () => {
+                    if (this.brandRename.id !== null) this.$nextTick(() => this.syncBrandPill({ instant: true }));
+                });
+                this.$nextTick(() => {
+                    const track = this.$refs.brandTabs;
+                    if (track && window.ResizeObserver) {
+                        this.brandPillObserver = new ResizeObserver(() => this.syncBrandPill({ instant: true }));
+                        this.brandPillObserver.observe(track);
+                    }
+                    window.addEventListener('resize', () => this.syncBrandPill({ instant: true }));
+                    this.syncBrandPill({ instant: true });
+                });
             },
 
             onDocumentClick(event) {
                 if (!this.$el.isConnected || this.ignoreOutside || this.modal.kind || this.saving) return;
+                if (this.brandRename.id !== null) {
+                    if (event.target.closest('[data-kamus-brand-edit]')) return;
+                    this.saveBrandRename();
+                    return;
+                }
                 if (this.edit.kind !== 'new-device' && this.edit.kind !== 'device') return;
                 if (event.target.closest('[data-kamus-add-form]') || event.target.closest('[data-kamus-dd-menu]')) return;
                 this.saveEdit();
@@ -124,7 +150,12 @@
 
             focusEdit() {
                 this.$nextTick(() => {
-                    const input = this.$el.querySelector('[data-kamus-model]') || this.$el.querySelector('[data-kamus-edit]');
+                    const input = (this.renameFromMenu
+                        ? document.querySelector('[data-kamus-dd-menu] [data-kamus-brand-edit]')
+                        : document.querySelector('.kamus-chip [data-kamus-brand-edit]'))
+                        || document.querySelector('[data-kamus-brand-edit]')
+                        || this.$el.querySelector('[data-kamus-model]')
+                        || this.$el.querySelector('[data-kamus-edit]');
                     if (!input) return;
                     input.focus();
                     if (input.select) input.select();
@@ -140,6 +171,7 @@
 
             onEscape() {
                 if (this.modal.kind) return this.closeModal();
+                if (this.brandRename.id !== null) return this.cancelBrandRename();
                 if (this.brandMenuOpen) return this.closeBrandMenu(false);
                 if (this.edit.kind) this.cancelEdit();
             },
@@ -148,10 +180,68 @@
                 this.skipBlur = true;
                 this.brandMenuOpen = false;
                 this.edit = { kind: '', id: null, typeId: null, value: '', brandId: '' };
-                this.$nextTick(() => { this.skipBlur = false; });
+                this.$nextTick(() => {
+                    this.skipBlur = false;
+                    this.syncBrandPill({ instant: true });
+                });
+            },
+
+            cancelBrandRename() {
+                const keepMenu = this.renameFromMenu;
+                this.skipBlur = true;
+                this.brandRename = { id: null, value: '' };
+                this.renameFromMenu = false;
+                if (!keepMenu && this.edit.kind !== 'new-device' && this.edit.kind !== 'device') {
+                    this.brandMenuOpen = false;
+                }
+                this.$nextTick(() => {
+                    this.skipBlur = false;
+                    this.syncBrandPill({ instant: true });
+                });
+            },
+
+            selectBrand(id) {
+                if (this.brandRename.id !== null) return;
+                this.brandFilter = id === '' || id === null ? '' : id;
+            },
+
+            isBrandRename(id) {
+                return this.brandRename.id !== null && Number(this.brandRename.id) === Number(id);
+            },
+
+            syncBrandPill(opts = {}) {
+                const track = this.$refs.brandTabs;
+                const pill = this.$refs.brandPill;
+                if (!track || !pill) return;
+                const btn = track.querySelector('.kamus-chip.is-on');
+                if (!btn) return;
+                const w = btn.offsetWidth;
+                const h = btn.offsetHeight;
+                if (w <= 0 || h <= 0) return;
+
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const ready = track.classList.contains('is-ready');
+                const instant = opts.instant || reduce || !ready;
+
+                if (instant) track.classList.add('kamus-brands-noanim');
+
+                pill.style.width = `${w}px`;
+                pill.style.height = `${h}px`;
+                pill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+
+                if (!ready) {
+                    void pill.offsetWidth;
+                    track.classList.add('is-ready');
+                }
+
+                if (instant) {
+                    void pill.offsetWidth;
+                    requestAnimationFrame(() => track.classList.remove('kamus-brands-noanim'));
+                }
             },
 
             openModal(kind) {
+                this.cancelBrandRename();
                 this.cancelEdit();
                 this.modal = { kind, value: '' };
                 this.focusModal();
@@ -187,9 +277,36 @@
                 }
             },
 
-            beginBrandRename(brand) {
-                this.edit = { kind: 'rename-brand', id: brand.id, typeId: null, value: brand.brand, brandId: '' };
+            beginBrandRename(brand, fromMenu = false) {
+                this.renameFromMenu = !!fromMenu;
+                if (!fromMenu) this.brandMenuOpen = false;
+                this.brandRename = { id: brand.id, value: brand.brand };
                 this.focusEdit();
+                this.$nextTick(() => {
+                    requestAnimationFrame(() => this.syncBrandPill({ instant: true }));
+                });
+            },
+
+            async saveBrandRename() {
+                if (this.skipBlur || this.saving || this.brandRename.id === null) return;
+                const id = this.brandRename.id;
+                const brand = this.brandRename.value.trim();
+                const current = this.brands.find((row) => Number(row.id) === Number(id));
+                if (!brand || (current && current.brand === brand)) return this.cancelBrandRename();
+                this.saving = true;
+                this.error = '';
+                try {
+                    await this.request(kamusBase + '/brands/' + id, { method: 'PATCH', body: JSON.stringify({ brand }) });
+                    this.showToast('Brand diubah.');
+                    const keepMenu = this.renameFromMenu;
+                    this.cancelBrandRename();
+                    if (keepMenu) this.brandMenuOpen = true;
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
             },
 
             beginBrandEdit(device) {
@@ -282,7 +399,19 @@
                 if (saveIfBrandEdit && this.edit.kind === 'brand') this.saveEdit();
             },
 
+            onBrandOptionClick(brand) {
+                if (this.brandRename.id !== null) return;
+                clearTimeout(this.brandPickTimer);
+                this.brandPickTimer = setTimeout(() => this.pickBrand(brand), 240);
+            },
+
+            onBrandOptionDblClick(brand) {
+                clearTimeout(this.brandPickTimer);
+                this.beginBrandRename(brand, true);
+            },
+
             pickBrand(brand) {
+                if (this.brandRename.id !== null) return;
                 if (this.edit.kind === 'new-device' || this.edit.kind === 'device') {
                     this.edit.brandId = String(brand.id);
                     this.brandMenuOpen = false;
@@ -315,12 +444,7 @@
                 this.saving = true;
                 this.error = '';
                 try {
-                    if (kind === 'rename-brand') {
-                        const brand = this.edit.value.trim();
-                        if (!brand) return this.cancelEdit();
-                        await this.request(kamusBase + '/brands/' + this.edit.id, { method: 'PATCH', body: JSON.stringify({ brand }) });
-                        this.showToast('Brand diubah.');
-                    } else if (kind === 'brand') {
+                    if (kind === 'brand') {
                         const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
                         if (!device) return this.cancelEdit();
                         if (Number(device.repair_brand_id) === Number(this.edit.value)) return this.cancelEdit();
@@ -384,6 +508,7 @@
                         this.showToast('Harga disimpan.');
                     }
                     this.cancelEdit();
+                    this.$nextTick(() => this.syncBrandPill({ instant: true }));
                 } catch (error) {
                     this.error = error.message;
                     this.showToast(error.message, false);
