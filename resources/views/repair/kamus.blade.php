@@ -175,6 +175,7 @@
 
     .kamus-table td.kamus-price,
     .kamus-table th.kamus-price {
+        width: 1%;
         text-align: right;
         font-variant-numeric: tabular-nums;
     }
@@ -189,6 +190,20 @@
         background: var(--surface, #fff);
         color: inherit;
         outline: none;
+    }
+
+    .kamus-price-edit {
+        display: block;
+        width: 6.5rem !important;
+        min-width: 0 !important;
+        max-width: 6.5rem !important;
+        height: 28px;
+        margin-left: auto;
+        padding: 0 8px !important;
+        border-radius: 8px !important;
+        text-align: right;
+        font-size: 14px !important;
+        font-variant-numeric: tabular-nums;
     }
 
     .kamus-table td[data-editable],
@@ -517,7 +532,7 @@
                                 <td class="kamus-price" data-editable title="Klik dua kali untuk ubah harga"
                                     @dblclick.prevent="beginPriceEdit(device, type)">
                                     <template x-if="isPriceEdit(device.id, type.id)">
-                                        <input class="kamus-edit" x-model="edit.value" inputmode="numeric" data-kamus-edit
+                                        <input class="kamus-edit kamus-price-edit" x-model="edit.value" inputmode="numeric" data-kamus-edit
                                             @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
                                             @blur="saveEdit()" @click.stop>
                                     </template>

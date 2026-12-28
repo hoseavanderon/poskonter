@@ -177,18 +177,21 @@
                                         @dblclick.prevent="beginPriceEdit(device, type)"
                                     >
                                         <template x-if="isPriceEdit(device.id, type.id)">
-                                            <x-filament::input.wrapper>
-                                                <x-filament::input
-                                                    type="text"
-                                                    inputmode="numeric"
-                                                    x-model="edit.value"
-                                                    data-kamus-edit
-                                                    @keydown.enter.prevent="saveEdit()"
-                                                    @keydown.escape.prevent="cancelEdit()"
-                                                    @blur="saveEdit()"
-                                                    @click.stop
-                                                />
-                                            </x-filament::input.wrapper>
+                                            <div class="ms-auto w-28">
+                                                <x-filament::input.wrapper>
+                                                    <x-filament::input
+                                                        type="text"
+                                                        inputmode="numeric"
+                                                        x-model="edit.value"
+                                                        data-kamus-edit
+                                                        class="text-end"
+                                                        @keydown.enter.prevent="saveEdit()"
+                                                        @keydown.escape.prevent="cancelEdit()"
+                                                        @blur="saveEdit()"
+                                                        @click.stop
+                                                    />
+                                                </x-filament::input.wrapper>
+                                            </div>
                                         </template>
                                         <template x-if="!isPriceEdit(device.id, type.id)">
                                             <span x-text="formatPrice(device.prices[type.id])"></span>
