@@ -663,14 +663,6 @@
                 justify-content: center;
             }
 
-            .ledger-divider {
-                border-color: #E5E5EA !important;
-            }
-
-            html.dark .ledger-divider {
-                border-color: #38383A !important;
-            }
-
             .ledger-dropdown {
                 background: #FFFFFF;
                 border: 1px solid rgba(0, 0, 0, 0.06);
@@ -1353,7 +1345,7 @@
 
                 <div class="flex-1 flex flex-col overflow-hidden">
                     <div class="flex-shrink-0 relative">
-                        <div class="pb-4 border-b ledger-divider">
+                        <div class="pb-3">
                             <div class="flex items-center justify-between mb-2">
                                 <h3 class="ledger-label">Pilih Bulan</h3>
                                 <button type="button" @click="toggleDropdown()" class="ledger-icon-btn">
@@ -1406,7 +1398,7 @@
                             </div>
                         </div>
 
-                        <div class="py-4 border-b ledger-divider">
+                        <div class="pt-1 pb-3">
                             <div class="ledger-seg-scroll no-scrollbar smooth-scroll px-1" x-ref="dateContainer">
                                 <div class="ledger-seg-track">
                                     <div class="ledger-seg-pill" x-ref="dayPill" aria-hidden="true"></div>
