@@ -23,7 +23,15 @@ class RiwayatChartTest extends TestCase
             ->assertSee('Per tanggal', false)
             ->assertSee('Grafik', false)
             ->assertSee("openHistoryTab('grafik')", false)
-            ->assertSee('Grafik per tanggal', false);
+            ->assertSee('Grafik per tanggal', false)
+            ->assertSee("selectChartSeries('produk')", false)
+            ->assertSee('hist-chart-pill', false)
+            ->assertSee("isDailyPeak(day, 'produk')", false)
+            ->assertSee("isDailyPeak(day, 'digital')", false)
+            ->assertSee("isDailyPeak(day, 'tarik')", false)
+            ->assertSee("isDailyPeak(day, 'tf')", false)
+            ->assertSee('Penjualan produk terbanyak', false)
+            ->assertDontSee('toggleChartSeries', false);
     }
 
     public function test_daily_summary_endpoint_returns_sales_for_the_chart(): void
