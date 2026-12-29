@@ -26,6 +26,8 @@ class RiwayatChartTest extends TestCase
             ->assertSee('Grafik per tanggal', false)
             ->assertSee("selectChartSeries('produk')", false)
             ->assertSee('hist-chart-pill', false)
+            ->assertSee('animateDailyChart', false)
+            ->assertSee('histChartDraw', false)
             ->assertSee("isDailyPeak(day, 'produk')", false)
             ->assertSee("isDailyPeak(day, 'digital')", false)
             ->assertSee("isDailyPeak(day, 'tarik')", false)

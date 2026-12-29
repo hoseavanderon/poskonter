@@ -1071,8 +1071,21 @@
 
         @media (prefers-reduced-motion: reduce) {
             .hist-chart-pill,
-            .hist-chart-chip {
+            .hist-chart-chip,
+            .hist-chart-svg.is-drawing .hist-chart-line,
+            .hist-chart-svg.is-drawing .hist-chart-area,
+            .hist-chart-frame.is-drawing .hist-chart-y span {
                 transition: none !important;
+                animation: none !important;
+            }
+
+            .hist-chart-svg.is-drawing .hist-chart-line {
+                stroke-dasharray: none;
+                stroke-dashoffset: 0;
+            }
+
+            .hist-chart-svg.is-drawing .hist-chart-area {
+                clip-path: none;
             }
         }
 
@@ -1167,6 +1180,34 @@
             stroke-width: 2.4;
             stroke-linejoin: round;
             stroke-linecap: round;
+        }
+
+        .hist-chart-svg.is-drawing .hist-chart-line {
+            stroke-dasharray: var(--hist-chart-len);
+            stroke-dashoffset: var(--hist-chart-len);
+            animation: histChartDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .hist-chart-svg.is-drawing .hist-chart-area {
+            clip-path: inset(0 100% 0 0);
+            animation: histChartReveal 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .hist-chart-frame.is-drawing .hist-chart-y span {
+            animation: histChartFade 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes histChartDraw {
+            to { stroke-dashoffset: 0; }
+        }
+
+        @keyframes histChartReveal {
+            to { clip-path: inset(0 0 0 0); }
+        }
+
+        @keyframes histChartFade {
+            from { opacity: 0; transform: translateY(-50%) translateX(-4px); }
+            to { opacity: 1; transform: translateY(-50%); }
         }
 
         .hist-chart-hover-dot {
@@ -2969,6 +3010,34 @@
                     });
                     body.innerHTML = parts.join('');
                     this.syncChartGuide();
+                    this.animateDailyChart();
+                },
+
+                animateDailyChart() {
+                    const svg = this.$refs.dailyChartSvg;
+                    const frame = svg ? svg.closest('.hist-chart-frame') : null;
+                    const line = svg ? svg.querySelector('.hist-chart-line') : null;
+                    if (!svg || !line) return;
+
+                    svg.classList.remove('is-drawing');
+                    if (frame) frame.classList.remove('is-drawing');
+
+                    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    if (reduce) return;
+
+                    const length = Math.ceil(line.getTotalLength());
+                    if (!length) return;
+
+                    svg.style.setProperty('--hist-chart-len', String(length));
+                    void svg.getBoundingClientRect();
+                    svg.classList.add('is-drawing');
+                    if (frame) frame.classList.add('is-drawing');
+
+                    const finish = () => {
+                        svg.classList.remove('is-drawing');
+                        if (frame) frame.classList.remove('is-drawing');
+                    };
+                    line.addEventListener('animationend', finish, { once: true });
                 },
 
                 clearChartHover() {
