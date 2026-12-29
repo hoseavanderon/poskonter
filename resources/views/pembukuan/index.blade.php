@@ -551,6 +551,10 @@
             .ledger-seg-scroll {
                 overflow-x: auto;
                 overflow-y: hidden;
+                padding-top: 10px;
+                padding-bottom: 16px;
+                margin-top: -6px;
+                margin-bottom: -10px;
             }
 
             .ledger-seg-track {
