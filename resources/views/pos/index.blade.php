@@ -799,8 +799,9 @@
             }
 
             .pos-bottom-nav {
-                display: grid;
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                display: flex;
+                align-items: stretch;
+                gap: 2px;
                 position: fixed;
                 left: 0;
                 right: 0;
@@ -812,6 +813,18 @@
                 background: var(--surface);
                 border-top: 1px solid var(--border-hairline);
                 box-shadow: none;
+                overflow-x: auto;
+                overflow-y: hidden;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+            }
+
+            .pos-bottom-nav::-webkit-scrollbar {
+                display: none;
+                width: 0;
+                height: 0;
             }
 
             .pos-bottom-nav button {
@@ -820,7 +833,8 @@
                 align-items: center;
                 justify-content: center;
                 gap: 2px;
-                min-width: 0;
+                flex: 1 0 64px;
+                min-width: 64px;
                 border: 0;
                 background: transparent;
                 color: var(--text-secondary);
@@ -1445,8 +1459,9 @@
             }
 
             body.is-pos .pos-bottom-nav {
-                display: grid !important;
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                display: flex !important;
+                align-items: stretch;
+                gap: 2px;
                 position: fixed !important;
                 left: 0 !important;
                 right: 0 !important;
@@ -1461,6 +1476,18 @@
                 border-top: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.08));
                 transform: none !important;
                 filter: none !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+            }
+
+            body.is-pos .pos-bottom-nav::-webkit-scrollbar {
+                display: none;
+                width: 0;
+                height: 0;
             }
 
             body.is-pos .pos-bottom-nav button {
@@ -1469,7 +1496,8 @@
                 align-items: center;
                 justify-content: center;
                 gap: 3px;
-                min-width: 0;
+                flex: 1 0 64px;
+                min-width: 64px;
                 min-height: 48px;
                 border: 0;
                 background: transparent;
