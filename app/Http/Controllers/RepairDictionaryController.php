@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RepairBrand;
 use App\Models\RepairDevice;
+use App\Models\RepairLcdGroup;
 use App\Models\RepairServicePrice;
 use App\Models\RepairServiceType;
 use Illuminate\Http\Request;
@@ -167,6 +168,61 @@ class RepairDictionaryController extends Controller
         return response()->json(['dictionary' => $this->payload()]);
     }
 
+    public function storeLcdGroup(Request $request)
+    {
+        $data = $this->validatedLcdGroup($request);
+
+        $group = RepairLcdGroup::create([
+            'name' => $data['name'],
+            'note' => $data['note'],
+        ]);
+        $group->devices()->sync($data['device_ids']);
+
+        return response()->json(['dictionary' => $this->payload()]);
+    }
+
+    public function updateLcdGroup(Request $request, RepairLcdGroup $repairLcdGroup)
+    {
+        $data = $this->validatedLcdGroup($request);
+
+        $repairLcdGroup->update([
+            'name' => $data['name'],
+            'note' => $data['note'],
+        ]);
+        $repairLcdGroup->devices()->sync($data['device_ids']);
+
+        return response()->json(['dictionary' => $this->payload()]);
+    }
+
+    public function destroyLcdGroup(RepairLcdGroup $repairLcdGroup)
+    {
+        $repairLcdGroup->delete();
+
+        return response()->json(['dictionary' => $this->payload()]);
+    }
+
+    private function validatedLcdGroup(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:80'],
+            'note' => ['nullable', 'string', 'max:160'],
+            'device_ids' => ['required', 'array', 'min:2'],
+            'device_ids.*' => ['integer', 'distinct', 'exists:repair_devices,id'],
+        ], [
+            'device_ids.required' => 'Pilih minimal 2 tipe HP.',
+            'device_ids.min' => 'Pilih minimal 2 tipe HP.',
+        ]);
+
+        $name = trim((string) ($data['name'] ?? ''));
+        $note = trim((string) ($data['note'] ?? ''));
+
+        return [
+            'name' => $name === '' ? null : $name,
+            'note' => $note === '' ? null : $note,
+            'device_ids' => array_values(array_unique(array_map('intval', $data['device_ids']))),
+        ];
+    }
+
     private function payload(): array
     {
         $brands = RepairBrand::query()->orderBy('brand')->get(['id', 'brand']);
@@ -188,10 +244,35 @@ class RepairDictionaryController extends Controller
             })
             ->values();
 
+        $lcdGroups = RepairLcdGroup::query()
+            ->with(['devices.brand:id,brand'])
+            ->orderBy('id')
+            ->get()
+            ->map(function (RepairLcdGroup $group) {
+                $devices = $group->devices
+                    ->sortBy(fn (RepairDevice $device) => strtolower(($device->brand?->brand ?? '') . ' ' . $device->model))
+                    ->values()
+                    ->map(fn (RepairDevice $device) => [
+                        'id' => $device->id,
+                        'repair_brand_id' => $device->repair_brand_id,
+                        'brand' => $device->brand?->brand ?? '',
+                        'model' => $device->model,
+                    ]);
+
+                return [
+                    'id' => $group->id,
+                    'name' => $group->name,
+                    'note' => $group->note,
+                    'devices' => $devices,
+                ];
+            })
+            ->values();
+
         return [
             'brands' => $brands,
             'types' => $types,
             'devices' => $devices,
+            'lcd_groups' => $lcdGroups,
         ];
     }
 }

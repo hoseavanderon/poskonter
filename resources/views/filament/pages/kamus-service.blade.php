@@ -59,18 +59,29 @@
                     Brand
                 </x-filament::button>
             </div>
-            <div class="w-full" style="max-width: 18rem;">
-                <x-filament::input.wrapper
-                    inline-prefix
-                    prefix-icon="heroicon-m-magnifying-glass"
-                >
-                    <x-filament::input
-                        type="search"
-                        placeholder="Cari tipe HP"
-                        x-model="query"
+            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <div class="w-full" style="max-width: 18rem;">
+                    <x-filament::input.wrapper
                         inline-prefix
-                    />
-                </x-filament::input.wrapper>
+                        prefix-icon="heroicon-m-magnifying-glass"
+                    >
+                        <x-filament::input
+                            type="search"
+                            placeholder="Cari tipe HP"
+                            x-model="query"
+                            inline-prefix
+                        />
+                    </x-filament::input.wrapper>
+                </div>
+                <x-filament::button
+                    type="button"
+                    size="sm"
+                    icon="heroicon-m-squares-2x2"
+                    x-on:click="openLcdPanel()"
+                >
+                    Persamaan LCD
+                    <span class="ms-1" x-text="'(' + lcdGroups.length + ')'"></span>
+                </x-filament::button>
             </div>
             </div>
         </x-filament::section>
@@ -293,5 +304,95 @@
         </template>
     </div>
 
-    @include('repair.kamus-script', ['kamusUi' => 'filament'])
+        <template x-teleport="body">
+            <div
+                class="fixed inset-0 z-40 flex justify-end bg-gray-950/50 dark:bg-gray-950/75"
+                x-show="lcdOpen"
+                x-cloak
+                @click.self="closeLcdPanel()"
+            >
+                <div class="flex h-full w-full max-w-lg flex-col bg-white shadow-xl dark:bg-gray-900" @click.stop>
+                    <div class="flex items-start justify-between gap-3 px-6 py-5">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-primary-600">Kamus Service</p>
+                            <h2 class="text-xl font-semibold text-gray-950 dark:text-white">Persamaan LCD</h2>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Tipe HP yang memakai LCD yang sama dikelompokkan di sini.</p>
+                        </div>
+                        <x-filament::icon-button icon="heroicon-m-x-mark" color="gray" x-on:click="closeLcdPanel()" />
+                    </div>
+                    <div class="flex gap-2 px-6 pb-4">
+                        <div class="min-w-0 flex-1">
+                            <x-filament::input.wrapper>
+                                <x-filament::input type="search" placeholder="Cari tipe HP atau kelompok" x-model="lcdQuery" />
+                            </x-filament::input.wrapper>
+                        </div>
+                        <x-filament::button type="button" size="sm" x-on:click="openLcdEditor()">+ Kelompok</x-filament::button>
+                    </div>
+                    <div class="flex-1 space-y-3 overflow-auto px-6 pb-6">
+                        <template x-for="(group, index) in filteredLcdGroups" :key="group.id">
+                            <button type="button" class="w-full rounded-xl bg-gray-50 p-4 text-left ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10" x-on:click="openLcdEditor(group)">
+                                <div class="mb-2 flex items-center justify-between gap-2">
+                                    <h3 class="text-sm font-semibold text-gray-950 dark:text-white" x-text="lcdGroupTitle(group)"></h3>
+                                    <span class="text-xs text-gray-500" x-text="group.devices.length + ' tipe'"></span>
+                                </div>
+                                <p class="mb-2 text-xs text-gray-500" x-show="group.note" x-text="group.note"></p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <template x-for="device in group.devices" :key="group.id + '-' + device.id">
+                                        <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:text-white dark:ring-white/10" x-text="deviceLabel(device)"></span>
+                                    </template>
+                                </div>
+                            </button>
+                        </template>
+                        <p class="py-10 text-center text-sm text-gray-500" x-show="!filteredLcdGroups.length" x-text="lcdGroups.length ? 'Tidak ada kelompok yang cocok.' : 'Belum ada persamaan LCD. Tekan + Kelompok untuk menambah.'"></p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template x-teleport="body">
+            <div
+                class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/50 p-4 dark:bg-gray-950/75"
+                x-show="lcdEditor.open"
+                x-cloak
+                @click.self="closeLcdEditor()"
+            >
+                <div class="fi-modal-window pointer-events-auto relative flex max-h-[88vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-xl ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                    <div class="px-6 py-4">
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white" x-text="lcdEditor.id ? 'Ubah kelompok LCD' : 'Kelompok LCD baru'"></h2>
+                        <p class="mt-1 text-sm text-gray-500">Pilih minimal 2 tipe HP yang LCD-nya sama.</p>
+                    </div>
+                    <div class="space-y-2 overflow-auto px-6 pb-4">
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="text" x-model="lcdEditor.name" placeholder="Nama kelompok, opsional" />
+                        </x-filament::input.wrapper>
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="text" x-model="lcdEditor.note" placeholder="Catatan, opsional" />
+                        </x-filament::input.wrapper>
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="search" x-model="lcdEditor.query" placeholder="Cari tipe HP" />
+                        </x-filament::input.wrapper>
+                        <div class="max-h-64 space-y-1 overflow-auto rounded-xl bg-gray-50 p-2 dark:bg-white/5">
+                            <template x-for="device in lcdPickerDevices" :key="'fi-pick-' + device.id">
+                                <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium"
+                                    x-bind:class="isLcdDeviceSelected(device.id) ? 'bg-primary-600 text-white' : 'text-gray-950 dark:text-white'"
+                                    x-on:click="toggleLcdDevice(device.id)">
+                                    <span x-text="deviceLabel(device)"></span>
+                                    <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-6 py-4">
+                        <x-filament::button type="button" color="danger" size="sm" x-show="lcdEditor.id" x-on:click="deleteLcdGroup()">Hapus</x-filament::button>
+                        <span x-show="!lcdEditor.id"></span>
+                        <div class="flex gap-2">
+                            <x-filament::button type="button" color="gray" size="sm" x-on:click="closeLcdEditor()">Batal</x-filament::button>
+                            <x-filament::button type="button" size="sm" x-on:click="saveLcdGroup()">Simpan</x-filament::button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        @include('repair.kamus-script', ['kamusUi' => 'filament'])
 </x-filament-panels::page>

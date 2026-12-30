@@ -12,6 +12,10 @@
             brands: [],
             types: [],
             devices: [],
+            lcdGroups: [],
+            lcdOpen: false,
+            lcdQuery: '',
+            lcdEditor: { open: false, id: null, name: '', note: '', query: '', deviceIds: [] },
             edit: { kind: '', id: null, typeId: null, value: '', brandId: '' },
             brandRename: { id: null, value: '' },
             skipBlur: false,
@@ -29,6 +33,33 @@
                 const q = this.query.trim().toLowerCase();
                 return this.devices.filter((device) => {
                     if (this.brandFilter && Number(device.repair_brand_id) !== Number(this.brandFilter)) return false;
+                    if (!q) return true;
+                    return this.deviceLabel(device).toLowerCase().includes(q);
+                });
+            },
+
+            get filteredLcdGroups() {
+                const q = this.lcdQuery.trim().toLowerCase();
+                if (!q) return this.lcdGroups;
+                return this.lcdGroups.filter((group) => {
+                    const hay = [
+                        this.lcdGroupTitle(group),
+                        group.note || '',
+                        ...(group.devices || []).map((device) => this.deviceLabel(device)),
+                    ].join(' ').toLowerCase();
+                    return hay.includes(q);
+                });
+            },
+
+            get selectedLcdDevices() {
+                return this.lcdEditor.deviceIds
+                    .map((id) => this.devices.find((device) => Number(device.id) === Number(id)))
+                    .filter(Boolean);
+            },
+
+            get lcdPickerDevices() {
+                const q = this.lcdEditor.query.trim().toLowerCase();
+                return this.devices.filter((device) => {
                     if (!q) return true;
                     return this.deviceLabel(device).toLowerCase().includes(q);
                 });
@@ -74,6 +105,7 @@
                 this.brands = payload.brands || [];
                 this.types = payload.types || [];
                 this.devices = payload.devices || [];
+                this.lcdGroups = payload.lcd_groups || [];
             },
 
             init() {
@@ -99,7 +131,7 @@
             },
 
             onDocumentClick(event) {
-                if (!this.$el.isConnected || this.ignoreOutside || this.modal.kind || this.saving) return;
+                if (!this.$el.isConnected || this.ignoreOutside || this.modal.kind || this.lcdOpen || this.lcdEditor.open || this.saving) return;
                 if (this.brandRename.id !== null) {
                     if (event.target.closest('[data-kamus-brand-edit]')) return;
                     this.saveBrandRename();
@@ -170,10 +202,111 @@
             },
 
             onEscape() {
+                if (this.lcdEditor.open) return this.closeLcdEditor();
+                if (this.lcdOpen) return this.closeLcdPanel();
                 if (this.modal.kind) return this.closeModal();
                 if (this.brandRename.id !== null) return this.cancelBrandRename();
                 if (this.brandMenuOpen) return this.closeBrandMenu(false);
                 if (this.edit.kind) this.cancelEdit();
+            },
+
+            lcdGroupTitle(group) {
+                const name = String(group?.name || '').trim();
+                if (name) return name;
+                const index = this.lcdGroups.findIndex((row) => Number(row.id) === Number(group?.id));
+                return 'Kelompok ' + ((index >= 0 ? index : 0) + 1);
+            },
+
+            openLcdPanel() {
+                this.cancelBrandRename();
+                this.cancelEdit();
+                this.closeModal();
+                this.lcdQuery = '';
+                this.lcdOpen = true;
+            },
+
+            closeLcdPanel() {
+                this.closeLcdEditor();
+                this.lcdOpen = false;
+            },
+
+            openLcdEditor(group = null) {
+                this.lcdEditor = {
+                    open: true,
+                    id: group ? group.id : null,
+                    name: group?.name || '',
+                    note: group?.note || '',
+                    query: '',
+                    deviceIds: group ? (group.devices || []).map((device) => Number(device.id)) : [],
+                };
+            },
+
+            closeLcdEditor() {
+                this.lcdEditor = { open: false, id: null, name: '', note: '', query: '', deviceIds: [] };
+            },
+
+            isLcdDeviceSelected(id) {
+                return this.lcdEditor.deviceIds.some((deviceId) => Number(deviceId) === Number(id));
+            },
+
+            toggleLcdDevice(id) {
+                if (this.isLcdDeviceSelected(id)) {
+                    this.lcdEditor.deviceIds = this.lcdEditor.deviceIds.filter((deviceId) => Number(deviceId) !== Number(id));
+                    return;
+                }
+                this.lcdEditor.deviceIds = [...this.lcdEditor.deviceIds, Number(id)];
+            },
+
+            async saveLcdGroup() {
+                if (this.saving) return;
+                if (this.lcdEditor.deviceIds.length < 2) {
+                    this.showToast('Pilih minimal 2 tipe HP.', false);
+                    return;
+                }
+                this.saving = true;
+                this.error = '';
+                try {
+                    const payload = {
+                        name: this.lcdEditor.name,
+                        note: this.lcdEditor.note,
+                        device_ids: this.lcdEditor.deviceIds,
+                    };
+                    if (this.lcdEditor.id) {
+                        await this.request(kamusBase + '/lcd-groups/' + this.lcdEditor.id, {
+                            method: 'PATCH',
+                            body: JSON.stringify(payload),
+                        });
+                        this.showToast('Kelompok LCD diubah.');
+                    } else {
+                        await this.request(kamusBase + '/lcd-groups', {
+                            method: 'POST',
+                            body: JSON.stringify(payload),
+                        });
+                        this.showToast('Kelompok LCD ditambahkan.');
+                    }
+                    this.closeLcdEditor();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            async deleteLcdGroup() {
+                if (this.saving || !this.lcdEditor.id) return;
+                this.saving = true;
+                this.error = '';
+                try {
+                    await this.request(kamusBase + '/lcd-groups/' + this.lcdEditor.id, { method: 'DELETE' });
+                    this.showToast('Kelompok LCD dihapus.');
+                    this.closeLcdEditor();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
             },
 
             cancelEdit() {

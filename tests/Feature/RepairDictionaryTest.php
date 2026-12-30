@@ -25,10 +25,11 @@ class RepairDictionaryTest extends TestCase
             ->assertSee('onBrandOptionDblClick(brand)', false)
             ->assertSee('Klik dua kali untuk ubah nama brand', false)
             ->assertSee('Tambah tipe HP', false)
+            ->assertSee('Persamaan LCD', false)
             ->assertDontSee('Klik dua kali untuk menambah tipe HP', false)
             ->assertSee('deviceLabel(device)', false)
             ->assertDontSee('<th>Brand</th>', false)
-            ->assertDontSee('>Simpan</button>', false);
+            ->assertSee('saveLcdGroup()', false);
 
         $this->actingAs($user)
             ->postJson('/kamus-service/brands', ['brand' => 'Vivo'])
@@ -68,6 +69,41 @@ class RepairDictionaryTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('dictionary.devices.0.model', 'Y21');
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/devices', [
+                'repair_brand_id' => $brandId,
+                'model' => 'Y20',
+            ])
+            ->assertOk();
+
+        $secondDeviceId = $this->actingAs($user)
+            ->getJson('/kamus-service')
+            ->json('devices.1.id');
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/lcd-groups', [
+                'name' => 'LCD Y series',
+                'note' => 'Bisa saling tukar',
+                'device_ids' => [$deviceId, $secondDeviceId],
+            ])
+            ->assertOk()
+            ->assertJsonPath('dictionary.lcd_groups.0.name', 'LCD Y series')
+            ->assertJsonCount(2, 'dictionary.lcd_groups.0.devices');
+
+        $this->actingAs($user)
+            ->postJson('/kamus-service/lcd-groups', [
+                'device_ids' => [$deviceId],
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_github_deploy_runs_migrations(): void
+    {
+        $workflow = file_get_contents(base_path('.github/workflows/deploy.yml'));
+
+        $this->assertNotFalse($workflow);
+        $this->assertStringContainsString('artisan migrate --force', $workflow);
     }
 
     private function cashier(): User

@@ -439,6 +439,334 @@
         background: #f5f5f7;
         color: #1d1d1f;
     }
+
+    .kamus-head-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .kamus-lcd-btn {
+        height: 42px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 12px;
+        background: #007aff;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 8px 18px rgba(0, 122, 255, 0.22);
+    }
+
+    .kamus-lcd-btn-count {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        font-size: 11px;
+        line-height: 20px;
+        text-align: center;
+    }
+
+    .kamus-lcd-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 88;
+        display: flex;
+        justify-content: flex-end;
+        background: rgba(15, 23, 42, 0.38);
+        backdrop-filter: blur(8px);
+    }
+
+    .kamus-lcd-panel {
+        width: min(100%, 520px);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface, #fff);
+        color: inherit;
+        box-shadow: -18px 0 50px rgba(0, 0, 0, 0.16);
+        animation: kamusLcdIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes kamusLcdIn {
+        from { transform: translateX(24px); opacity: 0.4; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    .kamus-lcd-panel-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 20px 12px;
+    }
+
+    .kamus-lcd-kicker {
+        margin: 0 0 4px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #007aff;
+    }
+
+    .kamus-lcd-panel h3 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 750;
+    }
+
+    .kamus-lcd-close {
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--surface-secondary, #f2f2f7);
+        color: inherit;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .kamus-lcd-toolbar {
+        display: flex;
+        gap: 8px;
+        padding: 0 20px 14px;
+    }
+
+    .kamus-lcd-toolbar .kamus-search {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .kamus-lcd-add {
+        height: 42px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 12px;
+        background: #007aff;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .kamus-lcd-body {
+        flex: 1;
+        overflow: auto;
+        padding: 0 20px 24px;
+    }
+
+    .kamus-lcd-grid {
+        display: grid;
+        gap: 12px;
+    }
+
+    .kamus-lcd-card {
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.06));
+        background: linear-gradient(180deg, rgba(0, 122, 255, 0.06), transparent 48%), var(--surface, #fff);
+        cursor: pointer;
+        transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    .kamus-lcd-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .kamus-lcd-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .kamus-lcd-card h4 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 750;
+    }
+
+    .kamus-lcd-meta {
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--text-muted, #86868b);
+    }
+
+    .kamus-lcd-note {
+        margin: 0 0 10px;
+        font-size: 12px;
+        color: var(--text-muted, #86868b);
+    }
+
+    .kamus-lcd-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .kamus-lcd-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--surface-secondary, #f2f2f7);
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .kamus-lcd-chip.is-on {
+        background: #007aff;
+        color: #fff;
+    }
+
+    .kamus-lcd-empty {
+        padding: 48px 12px;
+        text-align: center;
+        color: var(--text-muted, #86868b);
+    }
+
+    .kamus-lcd-editor {
+        width: min(100%, 460px);
+        max-height: min(88vh, 720px);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        border-radius: 18px;
+        background: var(--surface, #fff);
+        color: inherit;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    }
+
+    .kamus-lcd-editor h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .kamus-lcd-editor p {
+        margin: 0 0 14px;
+        font-size: 13px;
+        color: var(--text-muted, #86868b);
+    }
+
+    .kamus-lcd-editor input[type="text"],
+    .kamus-lcd-editor input[type="search"] {
+        width: 100%;
+        height: 42px;
+        margin-bottom: 10px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.1));
+        background: var(--surface-secondary, #f2f2f7);
+        color: inherit;
+        outline: none;
+    }
+
+    .kamus-lcd-editor input:focus {
+        border-color: #007aff;
+    }
+
+    .kamus-lcd-pick {
+        flex: 1;
+        min-height: 180px;
+        overflow: auto;
+        margin: 4px 0 12px;
+        padding: 8px;
+        border-radius: 14px;
+        background: var(--surface-secondary, #f2f2f7);
+    }
+
+    .kamus-lcd-pick button {
+        width: 100%;
+        min-height: 36px;
+        margin-bottom: 4px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .kamus-lcd-pick button.is-on {
+        background: #007aff;
+        color: #fff;
+    }
+
+    .kamus-lcd-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .kamus-lcd-actions button {
+        height: 40px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .kamus-lcd-save {
+        background: #007aff;
+        color: #fff;
+    }
+
+    .kamus-lcd-cancel,
+    .kamus-lcd-delete {
+        background: var(--surface-secondary, #f2f2f7);
+        color: inherit;
+    }
+
+    .kamus-lcd-delete {
+        color: #ff3b30;
+    }
+
+    html.dark .kamus-lcd-panel,
+    html.dark .kamus-lcd-editor,
+    html.dark .kamus-lcd-card {
+        background: #1c1c1e;
+        color: #f5f5f7;
+    }
+
+    html.dark .kamus-lcd-close,
+    html.dark .kamus-lcd-chip,
+    html.dark .kamus-lcd-pick,
+    html.dark .kamus-lcd-cancel,
+    html.dark .kamus-lcd-editor input[type="text"],
+    html.dark .kamus-lcd-editor input[type="search"] {
+        background: #2c2c2e;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .kamus-lcd-panel,
+        .kamus-lcd-card {
+            animation: none;
+            transition: none;
+        }
+    }
 </style>
 
 <div class="kamus-page" x-data="kamusService()" x-init="init()" @keydown.escape.window="onEscape()">
@@ -448,7 +776,13 @@
                 <h2 class="kamus-title">Kamus Service</h2>
                 <p class="kamus-hint">Klik + Brand atau + Servis untuk menambah. Klik dua kali untuk mengubah data. Enter menyimpan, Esc membatalkan.</p>
             </div>
-            <input class="kamus-search" type="search" placeholder="Cari tipe HP" x-model="query">
+            <div class="kamus-head-actions">
+                <input class="kamus-search" type="search" placeholder="Cari tipe HP" x-model="query">
+                <button type="button" class="kamus-lcd-btn" @click="openLcdPanel()">
+                    Persamaan LCD
+                    <span class="kamus-lcd-btn-count" x-text="lcdGroups.length"></span>
+                </button>
+            </div>
         </div>
 
         <div class="kamus-brands" x-ref="brandTabs">
@@ -605,6 +939,81 @@
                 <input type="text" x-model="modal.value" data-kamus-modal
                     :placeholder="modal.kind === 'brand' ? 'Nama brand, contoh Vivo' : 'Jenis servis, contoh Ganti LCD'"
                     @keydown.enter.prevent="saveModal()" @keydown.escape.prevent="closeModal()">
+            </div>
+        </div>
+    </template>
+
+    <template x-teleport="body">
+        <div class="kamus-lcd-overlay" x-show="lcdOpen" x-cloak @click.self="closeLcdPanel()">
+            <div class="kamus-lcd-panel" @click.stop>
+                <div class="kamus-lcd-panel-head">
+                    <div>
+                        <p class="kamus-lcd-kicker">Kamus Service</p>
+                        <h3>Persamaan LCD</h3>
+                        <p class="kamus-hint">Tipe HP yang memakai LCD yang sama dikelompokkan di sini.</p>
+                    </div>
+                    <button type="button" class="kamus-lcd-close" aria-label="Tutup" @click="closeLcdPanel()">×</button>
+                </div>
+                <div class="kamus-lcd-toolbar">
+                    <input class="kamus-search" type="search" placeholder="Cari tipe HP atau kelompok" x-model="lcdQuery">
+                    <button type="button" class="kamus-lcd-add" @click="openLcdEditor()">+ Kelompok</button>
+                </div>
+                <div class="kamus-lcd-body">
+                    <div class="kamus-lcd-grid" x-show="filteredLcdGroups.length">
+                        <template x-for="group in filteredLcdGroups" :key="group.id">
+                            <article class="kamus-lcd-card" @click="openLcdEditor(group)">
+                                <div class="kamus-lcd-card-top">
+                                    <h4 x-text="lcdGroupTitle(group)"></h4>
+                                    <span class="kamus-lcd-meta" x-text="group.devices.length + ' tipe'"></span>
+                                </div>
+                                <p class="kamus-lcd-note" x-show="group.note" x-text="group.note"></p>
+                                <div class="kamus-lcd-chips">
+                                    <template x-for="device in group.devices" :key="group.id + '-' + device.id">
+                                        <span class="kamus-lcd-chip" x-text="deviceLabel(device)"></span>
+                                    </template>
+                                </div>
+                            </article>
+                        </template>
+                    </div>
+                    <div class="kamus-lcd-empty" x-show="!filteredLcdGroups.length">
+                        <p x-text="lcdGroups.length ? 'Tidak ada kelompok yang cocok.' : 'Belum ada persamaan LCD. Tekan + Kelompok untuk menambah.'"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template x-teleport="body">
+        <div class="kamus-modal-overlay" x-show="lcdEditor.open" x-cloak @click.self="closeLcdEditor()">
+            <div class="kamus-lcd-editor" @click.stop>
+                <h3 x-text="lcdEditor.id ? 'Ubah kelompok LCD' : 'Kelompok LCD baru'"></h3>
+                <p>Pilih minimal 2 tipe HP yang LCD-nya sama. Klik kartu untuk memilih.</p>
+                <input type="text" x-model="lcdEditor.name" maxlength="80" placeholder="Nama kelompok, opsional">
+                <input type="text" x-model="lcdEditor.note" maxlength="160" placeholder="Catatan, opsional">
+                <input type="search" x-model="lcdEditor.query" placeholder="Cari tipe HP">
+                <div class="kamus-lcd-chips" style="margin-bottom:10px" x-show="lcdEditor.deviceIds.length">
+                    <template x-for="device in selectedLcdDevices" :key="'sel-' + device.id">
+                        <button type="button" class="kamus-lcd-chip is-on" @click="toggleLcdDevice(device.id)"
+                            x-text="deviceLabel(device)"></button>
+                    </template>
+                </div>
+                <div class="kamus-lcd-pick">
+                    <template x-for="device in lcdPickerDevices" :key="'pick-' + device.id">
+                        <button type="button" :class="{ 'is-on': isLcdDeviceSelected(device.id) }"
+                            @click="toggleLcdDevice(device.id)">
+                            <span x-text="deviceLabel(device)"></span>
+                            <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
+                        </button>
+                    </template>
+                </div>
+                <div class="kamus-lcd-actions">
+                    <button type="button" class="kamus-lcd-delete" x-show="lcdEditor.id" @click="deleteLcdGroup()">Hapus</button>
+                    <span x-show="!lcdEditor.id"></span>
+                    <div style="display:flex;gap:8px">
+                        <button type="button" class="kamus-lcd-cancel" @click="closeLcdEditor()">Batal</button>
+                        <button type="button" class="kamus-lcd-save" @click="saveLcdGroup()">Simpan</button>
+                    </div>
+                </div>
             </div>
         </div>
     </template>
