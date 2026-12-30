@@ -26,7 +26,9 @@
             statusTimer: null,
 
             get filteredDevices() {
-                return this.devices.filter((device) => this.deviceMatches(device));
+                return this.devices
+                    .filter((device) => this.deviceMatches(device))
+                    .sort((a, b) => this.compareDevices(a, b));
             },
 
             get filteredLcdGroups() {
@@ -39,7 +41,7 @@
                     return this.deviceLabel(device).toLowerCase().includes(q)
                         || String(device.brand || '').toLowerCase().includes(q)
                         || labels.some((row) => String(row.label || '').toLowerCase().includes(q));
-                });
+                }).sort((a, b) => this.compareDevices(a, b));
             },
 
             get searchSuggestions() {
@@ -58,6 +60,7 @@
                         };
                     })
                     .filter(Boolean)
+                    .sort((a, b) => this.compareDevices(a.device, b.device))
                     .slice(0, 5);
             },
 
@@ -274,6 +277,12 @@
 
             deviceLabel(device) {
                 return [device?.brand, device?.model].filter(Boolean).join(' ');
+            },
+
+            compareDevices(a, b) {
+                const brand = String(a?.brand || '').localeCompare(String(b?.brand || ''), 'id', { sensitivity: 'base' });
+                if (brand) return brand;
+                return String(a?.model || '').localeCompare(String(b?.model || ''), 'id', { numeric: true, sensitivity: 'base' });
             },
 
             padIndex(index) {
