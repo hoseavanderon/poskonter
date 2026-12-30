@@ -28,6 +28,7 @@ class RepairDictionaryTest extends TestCase
             ->assertSee('Persamaan LCD', false)
             ->assertDontSee('Klik dua kali untuk menambah tipe HP', false)
             ->assertSee('deviceLabel(device)', false)
+            ->assertSee('x-text="deviceLabel(device)"', false)
             ->assertDontSee('<th>Brand</th>', false)
             ->assertSee('saveLcdGroup()', false)
             ->assertSee('lcdPickerGroups', false)

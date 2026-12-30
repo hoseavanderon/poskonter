@@ -1059,7 +1059,7 @@
                                             <p class="kamus-lcd-brand-name" x-text="section.brand"></p>
                                             <div class="kamus-lcd-chips">
                                                 <template x-for="device in section.devices" :key="group.id + '-' + device.id">
-                                                    <span class="kamus-lcd-chip" x-text="device.model"></span>
+                                                    <span class="kamus-lcd-chip" x-text="deviceLabel(device)"></span>
                                                 </template>
                                             </div>
                                         </div>
@@ -1102,7 +1102,7 @@
                             <template x-for="device in section.devices" :key="'pick-' + device.id">
                                 <button type="button" :class="{ 'is-on': isLcdDeviceSelected(device.id) }"
                                     @click="toggleLcdDevice(device.id)">
-                                    <span x-text="device.model"></span>
+                                    <span x-text="deviceLabel(device)"></span>
                                     <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
                                 </button>
                             </template>

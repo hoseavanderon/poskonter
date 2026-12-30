@@ -344,7 +344,7 @@
                                             <p class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-primary-600" x-text="section.brand"></p>
                                             <div class="flex flex-wrap gap-1.5">
                                                 <template x-for="device in section.devices" :key="group.id + '-' + device.id">
-                                                    <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:text-white dark:ring-white/10" x-text="device.model"></span>
+                                                    <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:text-white dark:ring-white/10" x-text="deviceLabel(device)"></span>
                                                 </template>
                                             </div>
                                         </div>
@@ -388,7 +388,7 @@
                                         <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium"
                                             x-bind:class="isLcdDeviceSelected(device.id) ? 'bg-primary-600 text-white' : 'text-gray-950 dark:text-white'"
                                             x-on:click="toggleLcdDevice(device.id)">
-                                            <span x-text="device.model"></span>
+                                            <span x-text="deviceLabel(device)"></span>
                                             <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
                                         </button>
                                     </template>
