@@ -18,7 +18,7 @@
             lcdGroups: [],
             edit: { kind: '', id: null, typeId: null, value: '' },
             skipBlur: false,
-            modal: { kind: '', value: '', brandId: '', deviceA: '', deviceB: '' },
+            modal: { kind: '', value: '', brandId: '', deviceA: '', deviceB: '', groupId: '', anchorLabel: '', labels: [], draft: '' },
             selectOpen: '',
             toast: { show: false, ok: true, message: '' },
             toastTimer: null,
@@ -33,11 +33,13 @@
                 const q = this.query.trim().toLowerCase();
                 return this.lcdGroups.filter((group) => {
                     const devices = group.devices || [];
+                    const aliases = group.aliases || [];
                     if (this.brandFilter && !devices.some((device) => Number(device.repair_brand_id) === Number(this.brandFilter))) {
                         return false;
                     }
                     if (!q) return true;
-                    return devices.some((device) => this.deviceLabel(device).toLowerCase().includes(q) || String(device.brand || '').toLowerCase().includes(q));
+                    return aliases.some((alias) => String(alias.label || '').toLowerCase().includes(q))
+                        || devices.some((device) => this.deviceLabel(device).toLowerCase().includes(q) || String(device.brand || '').toLowerCase().includes(q));
                 });
             },
 
@@ -49,11 +51,11 @@
                         const direct = this.deviceLabel(device).toLowerCase().includes(q)
                             || String(device.brand || '').toLowerCase().includes(q)
                             || String(device.model || '').toLowerCase().includes(q);
-                        const peer = this.deviceLcdPeers(device).find((row) => this.deviceLabel(row).toLowerCase().includes(q));
+                        const peer = this.deviceLcdPeers(device).find((row) => String(row.label || '').toLowerCase().includes(q));
                         if (!direct && !peer) return null;
                         return {
                             device,
-                            lcdMatch: !direct && peer ? this.deviceLabel(peer) : '',
+                            lcdMatch: !direct && peer ? peer.label : '',
                         };
                     })
                     .filter(Boolean)
@@ -108,13 +110,18 @@
                 this.types = payload.types || [];
                 this.devices = payload.devices || [];
                 this.lcdGroups = payload.lcd_groups || [];
+                this.$nextTick(() => this.syncBrandSwitch({ instant: true }));
             },
 
             init() {
                 this.load();
                 this.bindViewSwitch();
+                this.bindBrandSwitch();
                 this.$watch('viewMode', () => {
                     this.$nextTick(() => this.syncViewSwitch());
+                });
+                this.$watch('brandFilter', () => {
+                    this.$nextTick(() => this.syncBrandSwitch());
                 });
                 document.addEventListener('click', (event) => {
                     if (!event.target.closest('.kamus-search-wrap')) this.searchOpen = false;
@@ -277,16 +284,33 @@
             deviceLcdPeers(device) {
                 const peers = [];
                 const seen = new Set();
+                const selfKeys = this.deviceMatchKeys(device);
                 this.lcdGroups.forEach((group) => {
-                    const ids = (group.devices || []).map((row) => Number(row.id));
-                    if (!ids.includes(Number(device.id))) return;
-                    (group.devices || []).forEach((row) => {
-                        if (Number(row.id) === Number(device.id) || seen.has(Number(row.id))) return;
-                        seen.add(Number(row.id));
-                        peers.push(row);
+                    const aliases = group.aliases || [];
+                    const linked = (group.devices || []).some((row) => Number(row.id) === Number(device.id))
+                        || aliases.some((alias) => selfKeys.includes(String(alias.label || '').toLowerCase())
+                            || Number(alias.repair_device_id) === Number(device.id));
+                    if (!linked) return;
+                    aliases.forEach((alias) => {
+                        const key = String(alias.label || '').toLowerCase();
+                        if (!key || selfKeys.includes(key) || Number(alias.repair_device_id) === Number(device.id) || seen.has(key)) return;
+                        seen.add(key);
+                        peers.push(alias);
                     });
                 });
                 return peers;
+            },
+
+            deviceMatchKeys(device) {
+                return [this.deviceLabel(device), device?.model]
+                    .map((value) => String(value || '').trim().toLowerCase())
+                    .filter(Boolean);
+            },
+
+            lcdGroupTitle(group) {
+                const primary = this.lcdGroupPrimary(group);
+                if (primary) return this.deviceLabel(primary);
+                return (group?.aliases || [])[0]?.label || 'Persamaan LCD';
             },
 
             deviceMatches(device) {
@@ -296,7 +320,7 @@
                 if (this.deviceLabel(device).toLowerCase().includes(q)) return true;
                 if (String(device.brand || '').toLowerCase().includes(q)) return true;
                 if (String(device.model || '').toLowerCase().includes(q)) return true;
-                return this.deviceLcdPeers(device).some((peer) => this.deviceLabel(peer).toLowerCase().includes(q));
+                return this.deviceLcdPeers(device).some((peer) => String(peer.label || '').toLowerCase().includes(q));
             },
 
             lcdGroupPrimary(group) {
@@ -324,6 +348,58 @@
                     return 'Menampilkan ' + this.filteredLcdGroups.length + ' dari ' + this.lcdGroups.length + ' grup persamaan LCD';
                 }
                 return 'Menampilkan ' + this.filteredDevices.length + ' dari ' + this.devices.length + ' tipe HP';
+            },
+
+            bindBrandSwitch() {
+                this.$nextTick(() => {
+                    this.syncBrandSwitch({ instant: true });
+                    requestAnimationFrame(() => this.syncBrandSwitch({ instant: true }));
+                    if (this._brandSwitchBound) return;
+                    this._brandSwitchBound = true;
+                    const track = this.$refs.brandSwitch;
+                    if (track && typeof ResizeObserver !== 'undefined') {
+                        this._brandSwitchRo = new ResizeObserver(() => this.syncBrandSwitch({ instant: true }));
+                        this._brandSwitchRo.observe(track);
+                    }
+                    window.addEventListener('resize', () => this.syncBrandSwitch({ instant: true }));
+                    if (document.fonts && document.fonts.ready) {
+                        document.fonts.ready.then(() => this.syncBrandSwitch({ instant: true }));
+                    }
+                });
+            },
+
+            syncBrandSwitch(opts = {}) {
+                const track = this.$refs.brandSwitch;
+                const key = this.brandFilter === '' || this.brandFilter === null ? '' : String(this.brandFilter);
+                const btn = track?.querySelector(`[data-kamus-brand="${key}"]`);
+                const pill = track?.querySelector('.kamus-chip-pill');
+                if (!track || !btn || !pill) return;
+
+                const x = btn.offsetLeft;
+                const y = btn.offsetTop;
+                const w = btn.offsetWidth;
+                const h = btn.offsetHeight;
+                if (w <= 0 || h <= 0) return;
+
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const ready = track.classList.contains('is-ready');
+                const instant = opts.instant || reduce || !ready;
+
+                if (instant) track.classList.add('noanim');
+
+                pill.style.width = `${w}px`;
+                pill.style.height = `${h}px`;
+                pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+                if (!ready) {
+                    void pill.offsetWidth;
+                    track.classList.add('is-ready');
+                }
+
+                if (instant) {
+                    void pill.offsetWidth;
+                    requestAnimationFrame(() => track.classList.remove('noanim'));
+                }
             },
 
             selectBrand(id) {
@@ -359,9 +435,19 @@
                 else this.searchOpen = false;
             },
 
-            jumpToLcd(device) {
+            jumpToLcd(peer) {
                 this.viewMode = 'lcd';
-                this.query = this.deviceLabel(device);
+                this.query = peer?.label || this.deviceLabel(peer);
+                this.searchOpen = false;
+            },
+
+            jumpToLcdAlias(alias) {
+                const device = this.devices.find((row) => Number(row.id) === Number(alias?.repair_device_id));
+                if (device) {
+                    this.jumpToGrid(device);
+                    return;
+                }
+                this.query = alias?.label || '';
                 this.searchOpen = false;
             },
 
@@ -399,7 +485,7 @@
 
             openModal(kind) {
                 this.selectOpen = '';
-                this.modal = { kind, value: '', brandId: '', deviceA: '', deviceB: '' };
+                this.modal = { kind, value: '', brandId: '', deviceA: '', deviceB: '', groupId: '', anchorLabel: '', labels: [], draft: '' };
                 this.$nextTick(() => document.querySelector('[data-kamus-modal]')?.focus());
             },
 
@@ -409,18 +495,73 @@
 
             openLcdModal(device = null) {
                 this.selectOpen = '';
+                const group = device ? this.groupForDevice(device.id) : null;
+                const anchorLabel = device ? this.deviceLabel(device) : '';
+                const labels = (group?.aliases || [])
+                    .map((alias) => alias.label)
+                    .filter((label) => String(label || '').toLowerCase() !== anchorLabel.toLowerCase());
                 this.modal = {
                     kind: 'lcd',
                     value: '',
                     brandId: '',
                     deviceA: device ? String(device.id) : '',
                     deviceB: '',
+                    groupId: group ? String(group.id) : '',
+                    anchorLabel,
+                    labels,
+                    draft: '',
                 };
+                this.$nextTick(() => this.$refs.lcdAliasInput?.focus());
+            },
+
+            openLcdGroup(group) {
+                const primary = this.lcdGroupPrimary(group);
+                this.openLcdModal(primary);
+                if (!primary && group) {
+                    this.modal.groupId = String(group.id);
+                    this.modal.anchorLabel = '';
+                    this.modal.labels = (group.aliases || []).map((alias) => alias.label);
+                }
             },
 
             closeModal() {
                 this.selectOpen = '';
-                this.modal = { kind: '', value: '', brandId: '', deviceA: '', deviceB: '' };
+                this.modal = { kind: '', value: '', brandId: '', deviceA: '', deviceB: '', groupId: '', anchorLabel: '', labels: [], draft: '' };
+            },
+
+            onLcdAliasKey(event) {
+                if (event.key === ' ' || event.code === 'Space') {
+                    if (!String(this.modal.draft || '').trim()) {
+                        event.preventDefault();
+                        return;
+                    }
+                    event.preventDefault();
+                    this.commitLcdDraft(false);
+                    return;
+                }
+                if (event.key === 'Backspace' && !String(this.modal.draft || '') && this.modal.labels.length) {
+                    event.preventDefault();
+                    this.modal.labels.pop();
+                }
+            },
+
+            commitLcdDraft(fromEnter) {
+                const label = String(this.modal.draft || '').trim().replace(/\s+/g, ' ');
+                this.modal.draft = '';
+                if (!label) {
+                    if (fromEnter) this.saveLcdPair();
+                    return;
+                }
+                const key = label.toLowerCase();
+                const exists = key === String(this.modal.anchorLabel || '').toLowerCase()
+                    || this.modal.labels.some((item) => String(item).toLowerCase() === key);
+                if (!exists) this.modal.labels.push(label);
+                this.$nextTick(() => this.$refs.lcdAliasInput?.focus());
+            },
+
+            removeLcdLabel(index) {
+                this.modal.labels.splice(index, 1);
+                this.$nextTick(() => this.$refs.lcdAliasInput?.focus());
             },
 
             parsePrice(raw) {
@@ -480,48 +621,48 @@
             },
 
             groupForDevice(deviceId) {
-                return this.lcdGroups.find((group) => (group.devices || []).some((device) => Number(device.id) === Number(deviceId))) || null;
+                const device = this.devices.find((row) => Number(row.id) === Number(deviceId));
+                const keys = device ? this.deviceMatchKeys(device) : [];
+                return this.lcdGroups.find((group) => {
+                    if ((group.devices || []).some((row) => Number(row.id) === Number(deviceId))) return true;
+                    return (group.aliases || []).some((alias) => Number(alias.repair_device_id) === Number(deviceId)
+                        || keys.includes(String(alias.label || '').toLowerCase()));
+                }) || null;
             },
 
             async saveLcdPair() {
                 if (this.saving) return;
-                const a = Number(this.modal.deviceA);
-                const b = Number(this.modal.deviceB);
-                if (!a || !b || a === b) {
-                    this.showToast('Pilih dua tipe HP yang berbeda.', false);
-                    return;
-                }
-                const groupA = this.groupForDevice(a);
-                const groupB = this.groupForDevice(b);
-                if (groupA && groupB && Number(groupA.id) === Number(groupB.id)) {
-                    this.showToast('Kedua tipe HP sudah berada di grup yang sama.', false);
+                this.commitLcdDraft(false);
+                const labels = [];
+                if (this.modal.anchorLabel) labels.push(this.modal.anchorLabel);
+                this.modal.labels.forEach((label) => labels.push(label));
+                const unique = [];
+                const seen = new Set();
+                labels.forEach((label) => {
+                    const clean = String(label || '').trim().replace(/\s+/g, ' ');
+                    const key = clean.toLowerCase();
+                    if (!clean || seen.has(key)) return;
+                    seen.add(key);
+                    unique.push(clean);
+                });
+                if (unique.length < 2) {
+                    this.showToast('Ketik minimal 2 tipe HP.', false);
                     return;
                 }
                 this.saving = true;
                 this.error = '';
                 try {
-                    if (!groupA && !groupB) {
-                        await this.request(kamusBase + '/lcd-groups', {
-                            method: 'POST',
-                            body: JSON.stringify({ device_ids: [a, b] }),
-                        });
-                    } else if (groupA && !groupB) {
-                        await this.request(kamusBase + '/lcd-groups/' + groupA.id, {
+                    const groupId = Number(this.modal.groupId);
+                    if (groupId) {
+                        await this.request(kamusBase + '/lcd-groups/' + groupId, {
                             method: 'PATCH',
-                            body: JSON.stringify({ device_ids: [...groupA.devices.map((device) => device.id), b] }),
-                        });
-                    } else if (!groupA && groupB) {
-                        await this.request(kamusBase + '/lcd-groups/' + groupB.id, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ device_ids: [...groupB.devices.map((device) => device.id), a] }),
+                            body: JSON.stringify({ labels: unique }),
                         });
                     } else {
-                        const ids = [...new Set([...groupA.devices, ...groupB.devices].map((device) => Number(device.id)))];
-                        await this.request(kamusBase + '/lcd-groups/' + groupA.id, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ device_ids: ids }),
+                        await this.request(kamusBase + '/lcd-groups', {
+                            method: 'POST',
+                            body: JSON.stringify({ labels: unique }),
                         });
-                        await this.request(kamusBase + '/lcd-groups/' + groupB.id, { method: 'DELETE' });
                     }
                     this.showToast('Tersimpan');
                     this.closeModal();

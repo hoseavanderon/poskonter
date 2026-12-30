@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\RepairBrand;
 use App\Models\RepairDevice;
+use App\Models\RepairLcdAlias;
 use App\Models\RepairLcdGroup;
 use App\Models\RepairServicePrice;
 use App\Models\RepairServiceType;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RepairDictionaryController extends Controller
@@ -172,11 +174,14 @@ class RepairDictionaryController extends Controller
     {
         $data = $this->validatedLcdGroup($request);
 
-        $group = RepairLcdGroup::create([
-            'name' => $data['name'],
-            'note' => $data['note'],
-        ]);
-        $group->devices()->sync($data['device_ids']);
+        DB::transaction(function () use ($data) {
+            $group = $this->groupForLabels($data['labels']) ?? RepairLcdGroup::create([
+                'name' => $data['name'],
+                'note' => $data['note'],
+            ]);
+
+            $this->syncLcdGroup($group, $data);
+        });
 
         return response()->json(['dictionary' => $this->payload()]);
     }
@@ -185,11 +190,9 @@ class RepairDictionaryController extends Controller
     {
         $data = $this->validatedLcdGroup($request);
 
-        $repairLcdGroup->update([
-            'name' => $data['name'],
-            'note' => $data['note'],
-        ]);
-        $repairLcdGroup->devices()->sync($data['device_ids']);
+        DB::transaction(function () use ($repairLcdGroup, $data) {
+            $this->syncLcdGroup($repairLcdGroup, $data);
+        });
 
         return response()->json(['dictionary' => $this->payload()]);
     }
@@ -206,12 +209,30 @@ class RepairDictionaryController extends Controller
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:80'],
             'note' => ['nullable', 'string', 'max:160'],
-            'device_ids' => ['required', 'array', 'min:2'],
-            'device_ids.*' => ['integer', 'distinct', 'exists:repair_devices,id'],
+            'labels' => ['required', 'array', 'min:2'],
+            'labels.*' => ['required', 'string', 'max:80'],
         ], [
-            'device_ids.required' => 'Pilih minimal 2 tipe HP.',
-            'device_ids.min' => 'Pilih minimal 2 tipe HP.',
+            'labels.required' => 'Ketik minimal 2 tipe HP.',
+            'labels.min' => 'Ketik minimal 2 tipe HP.',
         ]);
+
+        $labels = [];
+        $seen = [];
+        foreach ($data['labels'] as $label) {
+            $label = trim(preg_replace('/\s+/', ' ', (string) $label) ?? '');
+            $key = mb_strtolower($label);
+            if ($label === '' || isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $labels[] = $label;
+        }
+
+        if (count($labels) < 2) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'labels' => 'Ketik minimal 2 tipe HP.',
+            ]);
+        }
 
         $name = trim((string) ($data['name'] ?? ''));
         $note = trim((string) ($data['note'] ?? ''));
@@ -219,8 +240,134 @@ class RepairDictionaryController extends Controller
         return [
             'name' => $name === '' ? null : $name,
             'note' => $note === '' ? null : $note,
-            'device_ids' => array_values(array_unique(array_map('intval', $data['device_ids']))),
+            'labels' => $labels,
         ];
+    }
+
+    private function groupForLabels(array $labels): ?RepairLcdGroup
+    {
+        $keys = array_map(fn (string $label) => mb_strtolower($label), $labels);
+        $groupIds = RepairLcdAlias::query()
+            ->get(['repair_lcd_group_id', 'label'])
+            ->filter(fn (RepairLcdAlias $alias) => in_array(mb_strtolower($alias->label), $keys, true))
+            ->pluck('repair_lcd_group_id')
+            ->unique()
+            ->values();
+
+        if ($groupIds->isEmpty()) {
+            return null;
+        }
+
+        $keepId = (int) $groupIds->first();
+        $extraIds = $groupIds->slice(1)->all();
+        if ($extraIds) {
+            RepairLcdGroup::query()->whereIn('id', $extraIds)->delete();
+        }
+
+        return RepairLcdGroup::query()->find($keepId);
+    }
+
+    private function syncLcdGroup(RepairLcdGroup $group, array $data): void
+    {
+        if (($data['name'] ?? null) !== null || ($data['note'] ?? null) !== null) {
+            $group->update([
+                'name' => $data['name'] ?? $group->name,
+                'note' => $data['note'] ?? $group->note,
+            ]);
+        }
+
+        $devices = $this->devicesByLabel();
+        $keep = [];
+        $deviceIds = [];
+
+        foreach ($data['labels'] as $label) {
+            $device = $devices[mb_strtolower($label)] ?? null;
+            $alias = RepairLcdAlias::query()
+                ->where('repair_lcd_group_id', $group->id)
+                ->get()
+                ->first(fn (RepairLcdAlias $row) => mb_strtolower($row->label) === mb_strtolower($label));
+
+            if ($alias) {
+                $alias->update([
+                    'label' => $label,
+                    'repair_device_id' => $device?->id,
+                ]);
+            } else {
+                $alias = RepairLcdAlias::query()->create([
+                    'repair_lcd_group_id' => $group->id,
+                    'label' => $label,
+                    'repair_device_id' => $device?->id,
+                ]);
+            }
+
+            $keep[] = $alias->id;
+            if ($device) {
+                $deviceIds[] = $device->id;
+            }
+        }
+
+        RepairLcdAlias::query()
+            ->where('repair_lcd_group_id', $group->id)
+            ->whereNotIn('id', $keep)
+            ->delete();
+
+        $group->devices()->sync(array_values(array_unique($deviceIds)));
+
+        $labelKeys = array_map(fn (string $label) => mb_strtolower($label), $data['labels']);
+        $otherGroups = RepairLcdAlias::query()
+            ->where('repair_lcd_group_id', '!=', $group->id)
+            ->get(['repair_lcd_group_id', 'label'])
+            ->filter(fn (RepairLcdAlias $alias) => in_array(mb_strtolower($alias->label), $labelKeys, true))
+            ->pluck('repair_lcd_group_id')
+            ->unique()
+            ->all();
+
+        foreach ($otherGroups as $otherId) {
+            $other = RepairLcdGroup::query()->with('aliases')->find($otherId);
+            if (!$other) {
+                continue;
+            }
+            foreach ($other->aliases as $alias) {
+                $exists = RepairLcdAlias::query()
+                    ->where('repair_lcd_group_id', $group->id)
+                    ->get()
+                    ->contains(fn (RepairLcdAlias $row) => mb_strtolower($row->label) === mb_strtolower($alias->label));
+                if ($exists) {
+                    continue;
+                }
+                RepairLcdAlias::query()->create([
+                    'repair_lcd_group_id' => $group->id,
+                    'label' => $alias->label,
+                    'repair_device_id' => $alias->repair_device_id,
+                ]);
+            }
+            $other->delete();
+        }
+
+        $mergedDeviceIds = RepairLcdAlias::query()
+            ->where('repair_lcd_group_id', $group->id)
+            ->pluck('repair_device_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $group->devices()->sync($mergedDeviceIds);
+    }
+
+    private function devicesByLabel(): array
+    {
+        $map = [];
+        RepairDevice::query()->with('brand:id,brand')->get()->each(function (RepairDevice $device) use (&$map) {
+            $label = trim(($device->brand?->brand ?? '') . ' ' . $device->model);
+            foreach ([$label, $device->model] as $candidate) {
+                $key = mb_strtolower(trim((string) $candidate));
+                if ($key !== '' && !isset($map[$key])) {
+                    $map[$key] = $device;
+                }
+            }
+        });
+
+        return $map;
     }
 
     private function payload(): array
@@ -244,12 +391,43 @@ class RepairDictionaryController extends Controller
             })
             ->values();
 
+        $devicesByLabel = $this->devicesByLabel();
+
         $lcdGroups = RepairLcdGroup::query()
-            ->with(['devices.brand:id,brand'])
+            ->with(['devices.brand:id,brand', 'aliases'])
             ->orderBy('id')
             ->get()
-            ->map(function (RepairLcdGroup $group) {
-                $devices = $group->devices
+            ->map(function (RepairLcdGroup $group) use ($devicesByLabel) {
+                $aliases = $group->aliases
+                    ->sortBy(fn (RepairLcdAlias $alias) => mb_strtolower($alias->label))
+                    ->values()
+                    ->map(function (RepairLcdAlias $alias) use ($devicesByLabel) {
+                        $device = $devicesByLabel[mb_strtolower($alias->label)] ?? null;
+
+                        return [
+                            'id' => $alias->id,
+                            'label' => $alias->label,
+                            'repair_device_id' => $device?->id ?? $alias->repair_device_id,
+                        ];
+                    });
+
+                if ($aliases->isEmpty()) {
+                    $aliases = $group->devices
+                        ->map(function (RepairDevice $device) {
+                            return [
+                                'id' => 'device-' . $device->id,
+                                'label' => trim(($device->brand?->brand ?? '') . ' ' . $device->model),
+                                'repair_device_id' => $device->id,
+                            ];
+                        })
+                        ->values();
+                }
+
+                $linkedIds = $aliases->pluck('repair_device_id')->filter()->unique()->all();
+                $devices = RepairDevice::query()
+                    ->with('brand:id,brand')
+                    ->whereIn('id', $linkedIds ?: [0])
+                    ->get()
                     ->sortBy(fn (RepairDevice $device) => strtolower(($device->brand?->brand ?? '') . ' ' . $device->model))
                     ->values()
                     ->map(fn (RepairDevice $device) => [
@@ -264,6 +442,7 @@ class RepairDictionaryController extends Controller
                     'name' => $group->name,
                     'note' => $group->note,
                     'devices' => $devices,
+                    'aliases' => $aliases,
                 ];
             })
             ->values();

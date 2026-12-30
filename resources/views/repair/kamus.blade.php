@@ -106,6 +106,41 @@
         gap: 8px;
     }
 
+    .kamus-chip-row {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .kamus-chip-pill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 0;
+        width: 0;
+        height: 0;
+        border-radius: 999px;
+        background: var(--accent, #007aff);
+        pointer-events: none;
+        transform: translate3d(0, 0, 0);
+        will-change: transform, width, height;
+        transition: none;
+    }
+
+    .kamus-chip-row.is-ready .kamus-chip-pill {
+        transition:
+            transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+            width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+            height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .kamus-chip-row.noanim .kamus-chip-pill {
+        transition: none !important;
+    }
+
+    .kamus-chip-row:not(.is-ready) .kamus-chip-pill {
+        visibility: hidden;
+    }
+
     .kamus-btn,
     .kamus-btn-primary,
     .kamus-btn-ghost,
@@ -362,9 +397,22 @@
         font-weight: 650;
     }
 
-    .kamus-chip.is-on {
+    .kamus-chip {
+        position: relative;
+        z-index: 1;
+        transition: color 200ms ease, border-color 200ms ease, background-color 200ms ease;
+    }
+
+    .kamus-chip.is-on,
+    .kamus-chip-row:not(.is-ready) .kamus-chip.is-on {
         background: var(--accent, #007aff);
         border-color: var(--accent, #007aff);
+        color: #fff;
+    }
+
+    .kamus-chip-row.is-ready .kamus-chip.is-on {
+        background: transparent;
+        border-color: transparent;
         color: #fff;
     }
 
@@ -455,16 +503,24 @@
         font-weight: 750;
     }
 
-    .kamus-price-box input {
+    .kamus-price-box input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .kamus-price-box input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus {
         width: 100%;
         height: 28px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        outline: none;
+        margin: 4px 0 0;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        color: inherit !important;
+        box-shadow: none !important;
+        outline: none !important;
         font-family: var(--kamus-mono);
         font-variant-numeric: tabular-nums;
+        line-height: 28px;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
 
     .kamus-price-grid.is-compact,
@@ -534,7 +590,10 @@
     .kamus-price-grid.is-mini .kamus-price-box input,
     .kamus-price-grid.is-tight .kamus-price-box input,
     .kamus-list-prices.is-mini .kamus-price-box input,
-    .kamus-list-prices.is-tight .kamus-price-box input { height: 20px; }
+    .kamus-list-prices.is-tight .kamus-price-box input {
+        height: 20px;
+        line-height: 20px;
+    }
 
     .kamus-lcd-strip {
         margin-top: 12px;
@@ -568,6 +627,81 @@
     .kamus-group-chip.is-main {
         background: var(--accent, #007aff);
         color: #fff;
+    }
+
+    .kamus-badge-box {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-height: 46px;
+        margin-bottom: 8px;
+        padding: 6px 8px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.1));
+        background: var(--surface-secondary, #f2f2f7);
+    }
+
+    .kamus-badge-box:focus-within {
+        border-color: var(--accent, #007aff);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #007aff) 22%, transparent);
+    }
+
+    .kamus-alias-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        height: 28px;
+        padding: 0 8px 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent, #007aff);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .kamus-alias-badge.is-locked {
+        padding-right: 10px;
+        background: color-mix(in srgb, var(--accent, #007aff) 16%, var(--surface, #fff));
+        color: var(--accent, #007aff);
+    }
+
+    .kamus-alias-badge button {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .kamus-modal .kamus-badge-box input,
+    .kamus-modal .kamus-badge-box input:focus,
+    html.dark .kamus-modal .kamus-badge-box input,
+    html.dark .kamus-modal .kamus-badge-box input:focus {
+        flex: 1 1 140px;
+        width: auto;
+        min-width: 140px;
+        height: 32px;
+        margin: 0;
+        padding: 0 6px;
+        border: 0 !important;
+        border-radius: 8px !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+    .kamus-badge-hint {
+        margin: -2px 0 12px;
+        color: var(--text-muted, #86868b);
+        font-size: 12px;
     }
 
     .kamus-icon-btn {
@@ -808,7 +942,9 @@
 
     @media (prefers-reduced-motion: reduce) {
         .kamus-switch-pill,
-        .kamus-switch button { transition: none !important; }
+        .kamus-switch button,
+        .kamus-chip-pill,
+        .kamus-chip { transition: none !important; }
     }
 
     @media (max-width: 860px) {
@@ -854,6 +990,7 @@
     html.dark .kamus-chip,
     html.dark .kamus-dash,
     html.dark .kamus-modal input,
+    html.dark .kamus-badge-box,
     html.dark .kamus-select-btn,
     html.dark .kamus-existing-group,
     html.dark .kamus-search-slash {
@@ -868,9 +1005,23 @@
     }
 
     html.dark .kamus-chip.is-on,
+    html.dark .kamus-chip-row:not(.is-ready) .kamus-chip.is-on,
     html.dark .kamus-group-chip.is-main {
         background: var(--accent, #0a84ff);
         color: #fff;
+    }
+
+    html.dark .kamus-chip-row.is-ready .kamus-chip.is-on {
+        background: transparent;
+        border-color: transparent;
+        color: #fff;
+    }
+
+    .kamus-price-box:focus-within,
+    html.dark .kamus-price-box:focus-within {
+        border-style: solid;
+        border-color: var(--accent, #007aff);
+        box-shadow: var(--shadow-focus, 0 0 0 3px rgba(0, 122, 255, 0.16));
     }
 </style>
 
@@ -945,15 +1096,16 @@
     </section>
 
     <div class="kamus-filter-row">
-        <div class="kamus-chip-row">
-            <button type="button" class="kamus-chip" :class="{ 'is-on': brandFilter === '' }" @click="selectBrand('')">
-                Semua <span class="kamus-mono" x-text="devices.length"></span>
+        <div class="kamus-chip-row" x-ref="brandSwitch">
+            <div class="kamus-chip-pill" aria-hidden="true"></div>
+            <button type="button" class="kamus-chip" data-kamus-brand="" :class="{ 'is-on': brandFilter === '' }" @click="selectBrand('')">
+                Semua <span class="kamus-mono" x-text="'(' + devices.length + ')'"></span>
             </button>
             <template x-for="brand in brands" :key="brand.id">
-                <button type="button" class="kamus-chip" :class="{ 'is-on': Number(brandFilter) === Number(brand.id) }"
+                <button type="button" class="kamus-chip" :data-kamus-brand="brand.id" :class="{ 'is-on': Number(brandFilter) === Number(brand.id) }"
                     @click="selectBrand(brand.id)">
                     <span x-text="brand.brand"></span>
-                    <span class="kamus-mono" x-text="brandDeviceCount(brand.id)"></span>
+                    <span class="kamus-mono" x-text="'(' + brandDeviceCount(brand.id) + ')'"></span>
                 </button>
             </template>
         </div>
@@ -999,7 +1151,7 @@
                                 <p class="kamus-lcd-label" x-text="'Persamaan LCD (' + deviceLcdPeers(device).length + ')'"></p>
                                 <div class="kamus-chip-row">
                                     <template x-for="peer in deviceLcdPeers(device)" :key="'peer-' + device.id + '-' + peer.id">
-                                        <button type="button" class="kamus-peer-chip" @click="jumpToLcd(peer)" x-text="deviceLabel(peer)"></button>
+                                        <button type="button" class="kamus-peer-chip" @click="jumpToLcd(peer)" x-text="peer.label"></button>
                                     </template>
                                 </div>
                             </div>
@@ -1048,7 +1200,7 @@
                                 <p class="kamus-lcd-label" x-text="'Persamaan LCD (' + deviceLcdPeers(device).length + ')'"></p>
                                 <div class="kamus-chip-row">
                                     <template x-for="peer in deviceLcdPeers(device)" :key="'lpeer-' + device.id + '-' + peer.id">
-                                        <button type="button" class="kamus-peer-chip" @click="jumpToLcd(peer)" x-text="deviceLabel(peer)"></button>
+                                        <button type="button" class="kamus-peer-chip" @click="jumpToLcd(peer)" x-text="peer.label"></button>
                                     </template>
                                 </div>
                             </div>
@@ -1073,18 +1225,18 @@
                     </div>
                     <span class="kamus-lcd-badge kamus-mono" x-text="'LCD ' + lcdPriceLabel(lcdGroupPrimary(group))"></span>
                 </div>
-                <h3 x-text="deviceLabel(lcdGroupPrimary(group) || {})"></h3>
+                <h3 x-text="lcdGroupTitle(group)"></h3>
                 <p x-text="group.note || 'Tipe HP ini memakai LCD yang sama.'"></p>
                 <div class="kamus-chip-row">
-                    <template x-for="device in group.devices" :key="'gchip-' + group.id + '-' + device.id">
+                    <template x-for="alias in (group.aliases || [])" :key="'gchip-' + group.id + '-' + alias.id">
                         <button type="button" class="kamus-group-chip"
-                            :class="{ 'is-main': Number(device.id) === Number(lcdGroupPrimary(group)?.id) }"
-                            @click="jumpToGrid(device)" x-text="deviceLabel(device)"></button>
+                            :class="{ 'is-main': alias.label === lcdGroupTitle(group) }"
+                            @click="jumpToLcdAlias(alias)" x-text="alias.label"></button>
                     </template>
                 </div>
                 <div class="kamus-group-foot">
-                    <button type="button" class="kamus-btn" @click="jumpToGrid(lcdGroupPrimary(group))">Lihat Harga Servis</button>
-                    <button type="button" class="kamus-btn-primary" @click="openLcdModal(lcdGroupPrimary(group))">+ Tambah Tipe</button>
+                    <button type="button" class="kamus-btn" @click="jumpToGrid(lcdGroupPrimary(group))" :disabled="!lcdGroupPrimary(group)">Lihat Harga Servis</button>
+                    <button type="button" class="kamus-btn-primary" @click="openLcdGroup(group)">+ Tambah Tipe</button>
                 </div>
             </article>
         </template>
@@ -1159,58 +1311,26 @@
 
     <template x-teleport="body">
         <div class="kamus-modal-overlay" x-show="modal.kind === 'lcd'" x-cloak @click.self="closeModal()">
-            <div class="kamus-modal" :class="{ 'is-select-open': selectOpen === 'deviceA' || selectOpen === 'deviceB' }" @click.stop>
+            <div class="kamus-modal" @click.stop>
                 <h3>Persamaan LCD</h3>
-                <p>Catat dua tipe HP yang memakai LCD sama. Jika salah satunya sudah punya grup, tipe baru akan digabung.</p>
-                <template x-if="lcdGroups.length">
-                    <div class="kamus-existing-groups">
-                        <template x-for="group in lcdGroups" :key="'exist-' + group.id">
-                            <div class="kamus-existing-group" x-text="group.devices.map(device => deviceLabel(device)).join(' · ')"></div>
-                        </template>
-                    </div>
-                </template>
-                <label>Tipe HP 1</label>
-                <div class="kamus-select" @click.outside="selectOpen === 'deviceA' && closeSelect()">
-                    <button type="button" class="kamus-select-btn" :class="{ 'is-open': selectOpen === 'deviceA' }"
-                        @click="toggleSelect('deviceA')" aria-haspopup="listbox" :aria-expanded="selectOpen === 'deviceA'">
-                        <span :class="{ 'is-placeholder': !modal.deviceA }" x-text="selectedDeviceLabel(modal.deviceA) || 'Pilih tipe HP'"></span>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </button>
-                    <div class="kamus-select-menu" x-show="selectOpen === 'deviceA'" x-cloak role="listbox">
-                        <template x-if="!devices.length">
-                            <div class="kamus-select-empty">Belum ada tipe HP.</div>
-                        </template>
-                        <template x-for="device in devices" :key="'a-' + device.id">
-                            <button type="button" role="option" :class="{ 'is-on': Number(modal.deviceA) === Number(device.id) }"
-                                @click="chooseDevice('deviceA', device.id)">
-                                <span x-text="deviceLabel(device)"></span>
-                            </button>
-                        </template>
-                    </div>
-                </div>
+                <p>Ketik tipe HP yang memakai LCD sama. Nama tidak harus ada di kamus.</p>
                 <label>Sama dengan</label>
-                <div class="kamus-select" @click.outside="selectOpen === 'deviceB' && closeSelect()">
-                    <button type="button" class="kamus-select-btn" :class="{ 'is-open': selectOpen === 'deviceB' }"
-                        @click="toggleSelect('deviceB')" aria-haspopup="listbox" :aria-expanded="selectOpen === 'deviceB'">
-                        <span :class="{ 'is-placeholder': !modal.deviceB }" x-text="selectedDeviceLabel(modal.deviceB) || 'Pilih tipe HP'"></span>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </button>
-                    <div class="kamus-select-menu" x-show="selectOpen === 'deviceB'" x-cloak role="listbox">
-                        <template x-if="!devices.length">
-                            <div class="kamus-select-empty">Belum ada tipe HP.</div>
-                        </template>
-                        <template x-for="device in devices" :key="'b-' + device.id">
-                            <button type="button" role="option" :class="{ 'is-on': Number(modal.deviceB) === Number(device.id) }"
-                                @click="chooseDevice('deviceB', device.id)">
-                                <span x-text="deviceLabel(device)"></span>
-                            </button>
-                        </template>
-                    </div>
+                <div class="kamus-badge-box" @click="$refs.lcdAliasInput?.focus()">
+                    <template x-if="modal.anchorLabel">
+                        <span class="kamus-alias-badge is-locked" x-text="modal.anchorLabel"></span>
+                    </template>
+                    <template x-for="(label, index) in modal.labels" :key="'lcd-badge-' + index + '-' + label">
+                        <span class="kamus-alias-badge">
+                            <span x-text="label"></span>
+                            <button type="button" @click.stop="removeLcdLabel(index)" aria-label="Hapus">×</button>
+                        </span>
+                    </template>
+                    <input type="text" x-ref="lcdAliasInput" x-model="modal.draft" data-kamus-modal
+                        placeholder="Ketik tipe HP, lalu spasi"
+                        @keydown.stop="onLcdAliasKey($event)"
+                        @keydown.enter.prevent.stop="commitLcdDraft(true)">
                 </div>
+                <p class="kamus-badge-hint">Spasi mengubah ketikan menjadi badge. Nama yang memakai spasi, ketik lengkap lalu tekan Enter.</p>
                 <div class="kamus-modal-actions">
                     <button type="button" class="kamus-btn" @click="closeModal()">Batal</button>
                     <button type="button" class="kamus-btn-primary" @click="saveLcdPair()">Simpan</button>

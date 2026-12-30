@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RepairLcdGroup extends Model
 {
@@ -22,5 +23,10 @@ class RepairLcdGroup extends Model
             'repair_lcd_group_id',
             'repair_device_id'
         )->withTimestamps();
+    }
+
+    public function aliases(): HasMany
+    {
+        return $this->hasMany(RepairLcdAlias::class, 'repair_lcd_group_id');
     }
 }

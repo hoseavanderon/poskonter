@@ -2273,6 +2273,17 @@
             flex-shrink: 0;
         }
 
+        .pos-tab-key {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            opacity: 0.72;
+        }
+
+        .pos-seg-track>button.is-pos-seg-on .pos-tab-key {
+            opacity: 0.9;
+        }
+
         .pos-digital .border.rounded-xl {
             border-radius: 18px !important;
             border-color: var(--border-hairline) !important;
@@ -3856,7 +3867,7 @@
                                 <svg class="pos-ico pos-tab-ico">
                                     <use href="#pos-i-bag"></use>
                                 </svg>
-                                Produk Fisik
+                                Produk Fisik <span class="pos-tab-key">(1)</span>
                             </button>
 
                             <button type="button" data-pos-tab="digital" @click="activeTab = 'digital'"
@@ -3865,7 +3876,7 @@
                                 <svg class="pos-ico pos-tab-ico">
                                     <use href="#pos-i-bolt"></use>
                                 </svg>
-                                Produk Digital
+                                Produk Digital <span class="pos-tab-key">(2)</span>
                             </button>
 
                             <button type="button" data-pos-tab="manual" @click="activeTab = 'manual'"
@@ -3874,7 +3885,7 @@
                                 <svg class="pos-ico pos-tab-ico">
                                     <use href="#pos-i-pencil"></use>
                                 </svg>
-                                Input Manual
+                                Input Manual <span class="pos-tab-key">(3)</span>
                             </button>
 
                             <button type="button" data-pos-tab="kamus" @click="activeTab = 'kamus'"
@@ -3883,7 +3894,7 @@
                                 <svg class="pos-ico pos-tab-ico">
                                     <use href="#pos-i-wrench"></use>
                                 </svg>
-                                Kamus Service
+                                Kamus Service <span class="pos-tab-key">(4)</span>
                             </button>
                         </div>
                     </div>
@@ -7861,7 +7872,8 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                     return !!(this.showReview || this.showSuccess || this.showHistory || this.showHistoryDigital ||
                         this.showCloseBookModal || this.showOptionModal || this.showManualConfirm || this.showConfirmClose ||
                         this.showDetailModal || this.showDigitalReviewModal || this.nameEditing || this.moneyEditField ||
-                        this.barcodeEditing || this.stockEditId || this.editingTotal);
+                        this.barcodeEditing || this.stockEditId || this.editingTotal ||
+                        document.querySelector('.kamus-modal-overlay:not([style*="display: none"])'));
                 },
 
                 isPosTypingTarget(target) {
@@ -8232,6 +8244,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
 
                     const target = e.target;
                     if (target && target.id === 'barcodeInput') return;
+                    if (target && target.closest && target.closest('.kamus-modal, .kamus-page')) return;
 
                     const typing = this.isPosTypingTarget(target) || this.isPosTypingTarget(document.activeElement);
 

@@ -28,6 +28,7 @@ class RepairDictionaryTest extends TestCase
             ->assertSee('x-text="deviceLabel(device)"', false)
             ->assertDontSee('<th>Brand</th>', false)
             ->assertSee('saveLcdPair()', false)
+            ->assertSee('Ketik tipe HP, lalu spasi', false)
             ->assertSee('Reset Pencarian & Filter', false)
             ->assertSee('kamus-switch-pill', false)
             ->assertSee('syncViewSwitch', false)
@@ -92,15 +93,16 @@ class RepairDictionaryTest extends TestCase
             ->postJson('/kamus-service/lcd-groups', [
                 'name' => 'LCD Y series',
                 'note' => 'Bisa saling tukar',
-                'device_ids' => [$deviceId, $secondDeviceId],
+                'labels' => ['Vivo Y21', 'Infinix Smart 10', 'Tipe ketikan sendiri'],
             ])
             ->assertOk()
             ->assertJsonPath('dictionary.lcd_groups.0.name', 'LCD Y series')
-            ->assertJsonCount(2, 'dictionary.lcd_groups.0.devices');
+            ->assertJsonCount(3, 'dictionary.lcd_groups.0.aliases')
+            ->assertJsonPath('dictionary.lcd_groups.0.aliases.0.label', 'Infinix Smart 10');
 
         $this->actingAs($user)
             ->postJson('/kamus-service/lcd-groups', [
-                'device_ids' => [$deviceId],
+                'labels' => ['Vivo Y21'],
             ])
             ->assertStatus(422);
     }
