@@ -406,9 +406,13 @@
                 <p class="text-sm text-gray-600 dark:text-gray-300 mb-4"
                     x-text="'Sisa utang ' + formatRupiah(debtTotal(selectedCustomer))"></p>
                 <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Nominal diterima</label>
-                <input type="text" inputmode="numeric" x-model="payAmount"
-                    class="w-full mb-3 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100"
-                    placeholder="Contoh 200000" @keydown.enter.prevent="confirmReceivePayment()">
+                <div class="flex items-center mb-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900">
+                    <span class="pl-3 text-sm font-semibold text-gray-500 dark:text-gray-400">Rp</span>
+                    <input type="text" inputmode="numeric" x-model="payAmount"
+                        class="w-full px-2 py-2 rounded-lg bg-transparent text-gray-800 dark:text-gray-100 outline-none"
+                        placeholder="200.000" @input="formatPayAmount($event)"
+                        @keydown.enter.prevent="confirmReceivePayment()">
+                </div>
                 <div class="mb-4 space-y-1" x-show="paymentPreview().length">
                     <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">Alokasi dari nota tertua</p>
                     <template x-for="row in paymentPreview()" :key="row.key">
@@ -638,6 +642,12 @@
 
                 parsedPayAmount() {
                     return Number(String(this.payAmount || '').replace(/[^\d]/g, '')) || 0;
+                },
+
+                formatPayAmount(event) {
+                    const raw = String(event.target.value || '').replace(/\D/g, '');
+                    this.payAmount = raw === '' ? '' : new Intl.NumberFormat('id-ID').format(Number(raw));
+                    event.target.value = this.payAmount;
                 },
 
                 paymentPreview() {
