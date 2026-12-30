@@ -733,6 +733,33 @@
                 line-height: 1.4;
             }
 
+            .pos-hist-item-label {
+                cursor: text;
+                border-bottom: 1px dashed transparent;
+                user-select: none;
+            }
+
+            .pos-hist-item-label:hover {
+                border-bottom-color: currentColor;
+            }
+
+            .pos-hist-item-input {
+                display: inline-block;
+                width: min(100%, 220px);
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                border-bottom: 1px solid var(--accent, #2563eb);
+                border-radius: 0;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                font-size: 14px !important;
+                line-height: 1.4;
+                outline: none;
+            }
+
             .pos-hist-total {
                 font-size: 16px !important;
                 margin-top: 8px;
@@ -5535,11 +5562,24 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                                     <template x-for="item in trx.details" :key="item.id">
                                         <div class="pos-hist-item flex justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
                                             <span class="pos-hist-item-name min-w-0">
-                                                <span
-                                                    x-text="item.item_type === 'service'
-                                                ? item.manual_name
-                                                : item.product">
+                                                <span class="pos-hist-item-label"
+                                                    x-show="histNameEditId !== item.id"
+                                                    :title="item.item_type === 'service'
+                                                        ? 'Klik dua kali untuk ubah keterangan'
+                                                        : 'Klik dua kali untuk ubah nama'"
+                                                    @dblclick.prevent.stop="beginHistNameEdit(item)"
+                                                    x-text="histItemName(item)">
                                                 </span>
+                                                <input type="text" maxlength="255"
+                                                    class="pos-hist-item-input"
+                                                    x-show="histNameEditId === item.id"
+                                                    :data-hist-name-edit="item.id"
+                                                    x-model="histNameEditValue"
+                                                    @click.stop
+                                                    @mousedown.stop
+                                                    @keydown.enter.prevent="saveHistNameEdit()"
+                                                    @keydown.escape.prevent="cancelHistNameEdit()"
+                                                    @blur="saveHistNameEdit()">
                                                 × <span x-text="item.qty"></span> pcs
                                             </span>
                                             <span class="pos-hist-item-amt shrink-0" x-text="'Rp ' + item.subtotal.toLocaleString()"></span>
@@ -6473,6 +6513,9 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                 nameEditing: false,
                 nameEditValue: '',
                 nameSaving: false,
+                histNameEditId: null,
+                histNameEditValue: '',
+                histNameSaving: false,
                 moneyEditField: null,
                 moneyEditValue: '',
                 moneySaving: false,
@@ -7488,15 +7531,7 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                             return;
                         }
 
-                        product.name = data.name;
-                        if (this.hoverProduct && String(this.hoverProduct.id) === String(product.id)) {
-                            this.hoverProduct.name = data.name;
-                        }
-                        this.cart.forEach(item => {
-                            if (String(item.id) !== String(product.id)) return;
-                            item.name = item.variant ? `${data.name} - ${item.variant}` : data.name;
-                        });
-                        this.saveCart();
+                        this.applyRenamedProductName(product.id, data.name);
                         this.cancelNameEdit();
                         this.notifyEditSuccess('Nama diubah.');
                     } catch (e) {
@@ -8499,6 +8534,122 @@ text-white py-3 rounded-lg font-semibold text-sm transition">
                         alert("Kesalahan jaringan, coba lagi.");
                     } finally {
                         this.checkoutBusy = false;
+                    }
+                },
+
+                histItemName(item) {
+                    if (!item) return '';
+                    return item.item_type === 'service'
+                        ? (item.manual_name || '')
+                        : (item.product || '');
+                },
+
+                findHistItem(detailId) {
+                    for (const trx of this.transactionsToday) {
+                        const item = (trx.details || []).find(d => String(d.id) === String(detailId));
+                        if (item) return item;
+                    }
+                    return null;
+                },
+
+                applyRenamedProductName(productId, name) {
+                    const product = this.products.find(p => String(p.id) === String(productId));
+                    if (product) product.name = name;
+                    if (this.hoverProduct && String(this.hoverProduct.id) === String(productId)) {
+                        this.hoverProduct.name = name;
+                    }
+                    this.cart.forEach(item => {
+                        if (String(item.id) !== String(productId)) return;
+                        item.name = item.variant ? `${name} - ${item.variant}` : name;
+                    });
+                    this.saveCart();
+                    this.transactionsToday.forEach(trx => {
+                        (trx.details || []).forEach(detail => {
+                            if (detail.item_type === 'service') return;
+                            if (String(detail.product_id) !== String(productId)) return;
+                            detail.product = name;
+                        });
+                    });
+                },
+
+                beginHistNameEdit(item) {
+                    if (!item || this.histNameSaving) return;
+                    if (item.item_type !== 'service' && !item.product_id) return;
+                    this.histNameEditId = item.id;
+                    this.histNameEditValue = this.histItemName(item);
+                    this.$nextTick(() => {
+                        const input = document.querySelector(`[data-hist-name-edit="${item.id}"]`);
+                        if (!input) return;
+                        input.focus();
+                        input.select();
+                    });
+                },
+
+                cancelHistNameEdit() {
+                    this.histNameEditId = null;
+                    this.histNameEditValue = '';
+                },
+
+                async saveHistNameEdit() {
+                    if (!this.histNameEditId || this.histNameSaving) return;
+                    const item = this.findHistItem(this.histNameEditId);
+                    if (!item) {
+                        this.cancelHistNameEdit();
+                        return;
+                    }
+
+                    const isManual = item.item_type === 'service';
+                    const next = String(this.histNameEditValue ?? '').replace(/\s+/g, ' ').trim();
+                    if (!next) {
+                        this.toastSuccess = false;
+                        this.toastMsg = isManual ? 'Isi keterangan.' : 'Isi nama barang.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                        return;
+                    }
+                    if (next === this.histItemName(item)) {
+                        this.cancelHistNameEdit();
+                        return;
+                    }
+
+                    this.histNameSaving = true;
+                    try {
+                        const res = await fetch(isManual
+                            ? "{{ route('pos.detailName') }}"
+                            : "{{ route('pos.productName') }}", {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            body: JSON.stringify(isManual
+                                ? { detail_id: item.id, name: next }
+                                : { product_id: item.product_id, name: next }),
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            this.toastSuccess = false;
+                            this.toastMsg = data.message || (isManual ? 'Keterangan gagal diubah.' : 'Nama gagal diubah.');
+                            this.showToast = true;
+                            setTimeout(() => this.showToast = false, 2500);
+                            return;
+                        }
+
+                        if (isManual) {
+                            item.manual_name = data.name;
+                        } else {
+                            this.applyRenamedProductName(item.product_id, data.name);
+                        }
+                        this.cancelHistNameEdit();
+                        this.notifyEditSuccess(isManual ? 'Keterangan diubah.' : 'Nama diubah.');
+                    } catch (e) {
+                        this.toastSuccess = false;
+                        this.toastMsg = isManual ? 'Keterangan gagal diubah.' : 'Nama gagal diubah.';
+                        this.showToast = true;
+                        setTimeout(() => this.showToast = false, 2500);
+                    } finally {
+                        this.histNameSaving = false;
                     }
                 },
 

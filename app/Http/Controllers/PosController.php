@@ -307,7 +307,9 @@ class PosController extends Controller
         $categorySummary = [];
         foreach ($transactions as $trx) {
             foreach ($trx->details as $detail) {
-                $catName = $detail->product->category->name ?? 'Tanpa Kategori';
+                $catName = $detail->item_type === 'service'
+                    ? 'Jasa'
+                    : ($detail->product?->category?->name ?? 'Tanpa Kategori');
                 $categorySummary[$catName] = ($categorySummary[$catName] ?? 0) + $detail->qty;
             }
         }
@@ -340,7 +342,8 @@ class PosController extends Controller
                     'id' => $d->id,
                     'item_type' => $d->item_type,
                     'manual_name' => $d->manual_name,
-                    'product' => $d->product->name ?? null,
+                    'product_id' => $d->product_id,
+                    'product' => $d->product?->name ?? null,
                     'qty' => $d->qty,
                     'subtotal' => (int) $d->subtotal,
                 ]),
@@ -960,6 +963,40 @@ class PosController extends Controller
 
         return response()->json([
             'name' => $product->name,
+        ]);
+    }
+
+    public function updateDetailName(Request $request)
+    {
+        $data = $request->validate([
+            'detail_id' => ['required', 'integer'],
+            'name' => ['required', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Isi keterangan.',
+            'name.max' => 'Keterangan terlalu panjang.',
+        ]);
+
+        $name = trim(preg_replace('/\s+/u', ' ', $data['name']) ?? '');
+        if ($name === '') {
+            return response()->json(['message' => 'Isi keterangan.'], 422);
+        }
+
+        $detail = \App\Models\DetailTransaction::query()
+            ->where('id', $data['detail_id'])
+            ->where('item_type', 'service')
+            ->whereHas('transaction', function ($query) {
+                $query->where('outlet_id', Auth::user()->outlet_id);
+            })
+            ->first();
+
+        if (!$detail) {
+            return response()->json(['message' => 'Item manual tidak ditemukan.'], 404);
+        }
+
+        $detail->update(['manual_name' => $name]);
+
+        return response()->json([
+            'name' => $detail->manual_name,
         ]);
     }
 
