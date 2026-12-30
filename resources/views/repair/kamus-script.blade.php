@@ -15,7 +15,7 @@
             lcdGroups: [],
             lcdOpen: false,
             lcdQuery: '',
-            lcdEditor: { open: false, id: null, name: '', note: '', query: '', deviceIds: [] },
+            lcdEditor: { open: false, id: null, name: '', query: '', deviceIds: [] },
             edit: { kind: '', id: null, typeId: null, value: '', brandId: '' },
             brandRename: { id: null, value: '' },
             skipBlur: false,
@@ -44,7 +44,6 @@
                 return this.lcdGroups.filter((group) => {
                     const hay = [
                         this.lcdGroupTitle(group),
-                        group.note || '',
                         ...(group.devices || []).map((device) => this.deviceLabel(device)),
                     ].join(' ').toLowerCase();
                     return hay.includes(q);
@@ -54,7 +53,8 @@
             get selectedLcdDevices() {
                 return this.lcdEditor.deviceIds
                     .map((id) => this.devices.find((device) => Number(device.id) === Number(id)))
-                    .filter(Boolean);
+                    .filter(Boolean)
+                    .sort((a, b) => this.deviceLabel(a).localeCompare(this.deviceLabel(b), 'id', { sensitivity: 'base' }));
             },
 
             get lcdPickerDevices() {
@@ -63,6 +63,10 @@
                     if (!q) return true;
                     return this.deviceLabel(device).toLowerCase().includes(q);
                 });
+            },
+
+            get lcdPickerGroups() {
+                return this.groupDevicesByBrand(this.lcdPickerDevices);
             },
 
             csrf() {
@@ -174,6 +178,26 @@
                 return [device.brand, device.model].filter(Boolean).join(' ');
             },
 
+            groupDevicesByBrand(devices) {
+                const sections = new Map();
+                (devices || []).forEach((device) => {
+                    const brand = String(device.brand || 'Lainnya').trim() || 'Lainnya';
+                    const key = brand.toLowerCase();
+                    if (!sections.has(key)) sections.set(key, { brand, devices: [] });
+                    sections.get(key).devices.push(device);
+                });
+                return Array.from(sections.values())
+                    .sort((a, b) => a.brand.localeCompare(b.brand, 'id', { sensitivity: 'base' }))
+                    .map((section) => ({
+                        brand: section.brand,
+                        devices: section.devices.slice().sort((a, b) => String(a.model || '').localeCompare(String(b.model || ''), 'id', { sensitivity: 'base' })),
+                    }));
+            },
+
+            lcdGroupBrandSections(group) {
+                return this.groupDevicesByBrand(group?.devices || []);
+            },
+
             currentBrandId() {
                 return (this.edit.kind === 'new-device' || this.edit.kind === 'device')
                     ? this.edit.brandId
@@ -235,14 +259,13 @@
                     open: true,
                     id: group ? group.id : null,
                     name: group?.name || '',
-                    note: group?.note || '',
                     query: '',
                     deviceIds: group ? (group.devices || []).map((device) => Number(device.id)) : [],
                 };
             },
 
             closeLcdEditor() {
-                this.lcdEditor = { open: false, id: null, name: '', note: '', query: '', deviceIds: [] };
+                this.lcdEditor = { open: false, id: null, name: '', query: '', deviceIds: [] };
             },
 
             isLcdDeviceSelected(id) {
@@ -268,7 +291,7 @@
                 try {
                     const payload = {
                         name: this.lcdEditor.name,
-                        note: this.lcdEditor.note,
+                        note: '',
                         device_ids: this.lcdEditor.deviceIds,
                     };
                     if (this.lcdEditor.id) {

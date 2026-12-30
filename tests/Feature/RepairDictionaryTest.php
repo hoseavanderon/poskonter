@@ -29,7 +29,11 @@ class RepairDictionaryTest extends TestCase
             ->assertDontSee('Klik dua kali untuk menambah tipe HP', false)
             ->assertSee('deviceLabel(device)', false)
             ->assertDontSee('<th>Brand</th>', false)
-            ->assertSee('saveLcdGroup()', false);
+            ->assertSee('saveLcdGroup()', false)
+            ->assertSee('lcdPickerGroups', false)
+            ->assertSee('lcdGroupBrandSections(group)', false)
+            ->assertSee('kamus-lcd-search-icon', false)
+            ->assertDontSee('Catatan, opsional', false);
 
         $this->actingAs($user)
             ->postJson('/kamus-service/brands', ['brand' => 'Vivo'])

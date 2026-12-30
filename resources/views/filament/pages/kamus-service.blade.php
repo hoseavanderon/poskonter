@@ -322,8 +322,11 @@
                     </div>
                     <div class="flex gap-2 px-6 pb-4">
                         <div class="min-w-0 flex-1">
-                            <x-filament::input.wrapper>
-                                <x-filament::input type="search" placeholder="Cari tipe HP atau kelompok" x-model="lcdQuery" />
+                            <x-filament::input.wrapper
+                                inline-prefix
+                                prefix-icon="heroicon-m-magnifying-glass"
+                            >
+                                <x-filament::input type="search" placeholder="Cari tipe HP atau kelompok" x-model="lcdQuery" inline-prefix />
                             </x-filament::input.wrapper>
                         </div>
                         <x-filament::button type="button" size="sm" x-on:click="openLcdEditor()">+ Kelompok</x-filament::button>
@@ -335,10 +338,16 @@
                                     <h3 class="text-sm font-semibold text-gray-950 dark:text-white" x-text="lcdGroupTitle(group)"></h3>
                                     <span class="text-xs text-gray-500" x-text="group.devices.length + ' tipe'"></span>
                                 </div>
-                                <p class="mb-2 text-xs text-gray-500" x-show="group.note" x-text="group.note"></p>
-                                <div class="flex flex-wrap gap-1.5">
-                                    <template x-for="device in group.devices" :key="group.id + '-' + device.id">
-                                        <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:text-white dark:ring-white/10" x-text="deviceLabel(device)"></span>
+                                <div class="space-y-2">
+                                    <template x-for="section in lcdGroupBrandSections(group)" :key="group.id + '-' + section.brand">
+                                        <div>
+                                            <p class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-primary-600" x-text="section.brand"></p>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <template x-for="device in section.devices" :key="group.id + '-' + device.id">
+                                                    <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-950 ring-1 ring-gray-950/10 dark:bg-gray-900 dark:text-white dark:ring-white/10" x-text="device.model"></span>
+                                                </template>
+                                            </div>
+                                        </div>
                                     </template>
                                 </div>
                             </button>
@@ -361,25 +370,31 @@
                         <h2 class="text-base font-semibold text-gray-950 dark:text-white" x-text="lcdEditor.id ? 'Ubah kelompok LCD' : 'Kelompok LCD baru'"></h2>
                         <p class="mt-1 text-sm text-gray-500">Pilih minimal 2 tipe HP yang LCD-nya sama.</p>
                     </div>
-                    <div class="space-y-2 overflow-auto px-6 pb-4">
+                    <div class="flex min-h-0 flex-1 flex-col space-y-2 px-6 pb-4">
                         <x-filament::input.wrapper>
                             <x-filament::input type="text" x-model="lcdEditor.name" placeholder="Nama kelompok, opsional" />
                         </x-filament::input.wrapper>
-                        <x-filament::input.wrapper>
-                            <x-filament::input type="text" x-model="lcdEditor.note" placeholder="Catatan, opsional" />
+                        <x-filament::input.wrapper
+                            inline-prefix
+                            prefix-icon="heroicon-m-magnifying-glass"
+                        >
+                            <x-filament::input type="search" x-model="lcdEditor.query" placeholder="Cari tipe HP" inline-prefix />
                         </x-filament::input.wrapper>
-                        <x-filament::input.wrapper>
-                            <x-filament::input type="search" x-model="lcdEditor.query" placeholder="Cari tipe HP" />
-                        </x-filament::input.wrapper>
-                        <div class="max-h-64 space-y-1 overflow-auto rounded-xl bg-gray-50 p-2 dark:bg-white/5">
-                            <template x-for="device in lcdPickerDevices" :key="'fi-pick-' + device.id">
-                                <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium"
-                                    x-bind:class="isLcdDeviceSelected(device.id) ? 'bg-primary-600 text-white' : 'text-gray-950 dark:text-white'"
-                                    x-on:click="toggleLcdDevice(device.id)">
-                                    <span x-text="deviceLabel(device)"></span>
-                                    <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
-                                </button>
+                        <div class="max-h-72 space-y-3 overflow-auto rounded-xl bg-gray-50 p-2 dark:bg-white/5">
+                            <template x-for="section in lcdPickerGroups" :key="'fi-brand-' + section.brand">
+                                <div>
+                                    <p class="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-primary-600" x-text="section.brand"></p>
+                                    <template x-for="device in section.devices" :key="'fi-pick-' + device.id">
+                                        <button type="button" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium"
+                                            x-bind:class="isLcdDeviceSelected(device.id) ? 'bg-primary-600 text-white' : 'text-gray-950 dark:text-white'"
+                                            x-on:click="toggleLcdDevice(device.id)">
+                                            <span x-text="device.model"></span>
+                                            <span x-text="isLcdDeviceSelected(device.id) ? 'Dipilih' : 'Pilih'"></span>
+                                        </button>
+                                    </template>
+                                </div>
                             </template>
+                            <p class="px-2 py-6 text-center text-sm text-gray-500" x-show="!lcdPickerGroups.length">Tidak ada tipe HP yang cocok.</p>
                         </div>
                     </div>
                     <div class="flex items-center justify-between gap-2 px-6 py-4">
