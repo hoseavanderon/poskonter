@@ -734,8 +734,8 @@
     }
 
     .kamus-group-head { align-items: flex-start; }
-    .kamus-group-card p { margin: 6px 0 12px; color: var(--text-muted, #86868b); font-size: 13px; }
-    .kamus-group-foot { margin-top: auto; padding-top: 12px; }
+    .kamus-group-card .kamus-chip-row { margin-top: 12px; }
+    .kamus-group-foot { margin-top: auto; padding-top: 12px; justify-content: flex-end; }
 
     .kamus-empty {
         padding: 48px 20px;
@@ -1223,10 +1223,8 @@
                         <span class="kamus-brand-pill" x-text="device.brand || 'LCD'"></span>
                         <div class="kamus-index kamus-mono" x-text="lcdGroupCode(device)"></div>
                     </div>
-                    <span class="kamus-lcd-badge kamus-mono" x-text="'LCD ' + lcdPriceLabel(device)"></span>
                 </div>
                 <h3 x-text="deviceLabel(device)"></h3>
-                <p>Tipe HP ini memakai LCD yang sama.</p>
                 <div class="kamus-chip-row">
                     <button type="button" class="kamus-group-chip is-main" @click="jumpToGrid(device)" x-text="deviceLabel(device)"></button>
                     <template x-for="peer in deviceLcdPeers(device)" :key="'gchip-' + device.id + '-' + peer.id">
@@ -1234,7 +1232,6 @@
                     </template>
                 </div>
                 <div class="kamus-group-foot">
-                    <button type="button" class="kamus-btn" @click="jumpToGrid(device)">Lihat Harga Servis</button>
                     <button type="button" class="kamus-btn-primary" @click="openLcdModal(device)">+ Tambah Tipe</button>
                 </div>
             </article>
