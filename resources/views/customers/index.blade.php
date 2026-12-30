@@ -162,6 +162,73 @@
                 transition: none;
             }
         }
+
+        .cust-pay-amount {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            height: 46px;
+            margin-bottom: 12px;
+            padding: 0 14px;
+            box-sizing: border-box;
+            background: #FFFFFF;
+            border: 1px solid #D1D5DB;
+            border-radius: 12px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        html.dark .cust-pay-amount {
+            background: #111827;
+            border-color: #4B5563;
+        }
+
+        .cust-pay-amount:focus-within {
+            border-color: #2563EB;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+        }
+
+        .cust-pay-rp {
+            flex-shrink: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #6B7280;
+            line-height: 1;
+        }
+
+        html.dark .cust-pay-rp {
+            color: #9CA3AF;
+        }
+
+        .cust-pay-amount input,
+        .cust-pay-amount input:focus {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            border-radius: 0 !important;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1F2937;
+            --tw-ring-shadow: 0 0 #0000 !important;
+            --tw-ring-offset-shadow: 0 0 #0000 !important;
+        }
+
+        html.dark .cust-pay-amount input,
+        html.dark .cust-pay-amount input:focus {
+            color: #F3F4F6;
+        }
+
+        .cust-pay-amount input::placeholder {
+            color: #9CA3AF;
+            font-weight: 500;
+        }
     </style>
 
     <div x-data="customerPage()" class="p-6 space-y-6 relative">
@@ -406,10 +473,9 @@
                 <p class="text-sm text-gray-600 dark:text-gray-300 mb-4"
                     x-text="'Sisa utang ' + formatRupiah(debtTotal(selectedCustomer))"></p>
                 <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Nominal diterima</label>
-                <div class="flex items-center mb-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900">
-                    <span class="pl-3 text-sm font-semibold text-gray-500 dark:text-gray-400">Rp</span>
+                <div class="cust-pay-amount">
+                    <span class="cust-pay-rp">Rp</span>
                     <input type="text" inputmode="numeric" x-model="payAmount"
-                        class="w-full px-2 py-2 rounded-lg bg-transparent text-gray-800 dark:text-gray-100 outline-none"
                         placeholder="200.000" @input="formatPayAmount($event)"
                         @keydown.enter.prevent="confirmReceivePayment()">
                 </div>
