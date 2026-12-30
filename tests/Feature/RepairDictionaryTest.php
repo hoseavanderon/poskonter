@@ -90,21 +90,19 @@ class RepairDictionaryTest extends TestCase
             ->json('devices.1.id');
 
         $this->actingAs($user)
-            ->postJson('/kamus-service/lcd-groups', [
-                'name' => 'LCD Y series',
-                'note' => 'Bisa saling tukar',
-                'labels' => ['Vivo Y21', 'Infinix Smart 10', 'Tipe ketikan sendiri'],
+            ->putJson('/kamus-service/devices/' . $deviceId . '/lcd-labels', [
+                'labels' => ['Infinix Smart 10', 'smart 10 plus', 'Tipe ketikan sendiri'],
             ])
             ->assertOk()
-            ->assertJsonPath('dictionary.lcd_groups.0.name', 'LCD Y series')
-            ->assertJsonCount(3, 'dictionary.lcd_groups.0.aliases')
-            ->assertJsonPath('dictionary.lcd_groups.0.aliases.0.label', 'Infinix Smart 10');
+            ->assertJsonCount(3, 'dictionary.devices.0.lcd_labels')
+            ->assertJsonPath('dictionary.devices.0.lcd_labels.0.label', 'Infinix Smart 10');
 
         $this->actingAs($user)
-            ->postJson('/kamus-service/lcd-groups', [
-                'labels' => ['Vivo Y21'],
+            ->putJson('/kamus-service/devices/' . $deviceId . '/lcd-labels', [
+                'labels' => [],
             ])
-            ->assertStatus(422);
+            ->assertOk()
+            ->assertJsonCount(0, 'dictionary.devices.0.lcd_labels');
     }
 
     public function test_github_deploy_runs_migrations(): void

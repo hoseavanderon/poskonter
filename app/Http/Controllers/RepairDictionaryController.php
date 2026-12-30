@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RepairBrand;
 use App\Models\RepairDevice;
+use App\Models\RepairDeviceLcdLabel;
 use App\Models\RepairLcdAlias;
 use App\Models\RepairLcdGroup;
 use App\Models\RepairServicePrice;
@@ -166,6 +167,59 @@ class RepairDictionaryController extends Controller
                 ['price' => $data['price']]
             );
         }
+
+        return response()->json(['dictionary' => $this->payload()]);
+    }
+
+    public function saveLcdLabels(Request $request, RepairDevice $repairDevice)
+    {
+        $data = $request->validate([
+            'labels' => ['present', 'array'],
+            'labels.*' => ['required', 'string', 'max:80'],
+        ]);
+
+        $repairDevice->loadMissing('brand:id,brand');
+
+        $labels = [];
+        $seen = [];
+        $selfKeys = $this->deviceKeys($repairDevice);
+
+        foreach ($data['labels'] as $label) {
+            $label = trim(preg_replace('/\s+/', ' ', (string) $label) ?? '');
+            $key = mb_strtolower($label);
+            if ($label === '' || isset($seen[$key]) || in_array($key, $selfKeys, true)) {
+                continue;
+            }
+            $seen[$key] = true;
+            $labels[] = $label;
+        }
+
+        DB::transaction(function () use ($repairDevice, $labels) {
+            $keep = [];
+            foreach ($labels as $label) {
+                $row = RepairDeviceLcdLabel::query()
+                    ->where('repair_device_id', $repairDevice->id)
+                    ->get()
+                    ->first(fn (RepairDeviceLcdLabel $item) => mb_strtolower($item->label) === mb_strtolower($label));
+
+                if ($row) {
+                    $row->update(['label' => $label]);
+                } else {
+                    $row = RepairDeviceLcdLabel::query()->create([
+                        'repair_device_id' => $repairDevice->id,
+                        'label' => $label,
+                    ]);
+                }
+                $keep[] = $row->id;
+            }
+
+            RepairDeviceLcdLabel::query()
+                ->where('repair_device_id', $repairDevice->id)
+                ->when($keep, fn ($query) => $query->whereNotIn('id', $keep), fn ($query) => $query)
+                ->delete();
+
+            $this->syncMatchingDeviceLabels($repairDevice, $labels);
+        });
 
         return response()->json(['dictionary' => $this->payload()]);
     }
@@ -354,6 +408,48 @@ class RepairDictionaryController extends Controller
         $group->devices()->sync($mergedDeviceIds);
     }
 
+    private function deviceKeys(RepairDevice $device): array
+    {
+        $device->loadMissing('brand:id,brand');
+        $label = trim(($device->brand?->brand ?? '') . ' ' . $device->model);
+
+        return array_values(array_unique(array_filter([
+            mb_strtolower($label),
+            mb_strtolower(trim((string) $device->model)),
+        ])));
+    }
+
+    private function syncMatchingDeviceLabels(RepairDevice $source, array $labels): void
+    {
+        $sourceLabel = trim(($source->brand?->brand ?? '') . ' ' . $source->model);
+        $devices = RepairDevice::query()->with('brand:id,brand')->get();
+
+        foreach ($labels as $label) {
+            $match = $devices->first(function (RepairDevice $device) use ($label, $source) {
+                if ((int) $device->id === (int) $source->id) {
+                    return false;
+                }
+                return in_array(mb_strtolower($label), $this->deviceKeys($device), true);
+            });
+
+            if (!$match || $sourceLabel === '') {
+                continue;
+            }
+
+            $exists = RepairDeviceLcdLabel::query()
+                ->where('repair_device_id', $match->id)
+                ->get()
+                ->contains(fn (RepairDeviceLcdLabel $row) => mb_strtolower($row->label) === mb_strtolower($sourceLabel));
+
+            if (!$exists) {
+                RepairDeviceLcdLabel::query()->create([
+                    'repair_device_id' => $match->id,
+                    'label' => $sourceLabel,
+                ]);
+            }
+        }
+    }
+
     private function devicesByLabel(): array
     {
         $map = [];
@@ -375,7 +471,7 @@ class RepairDictionaryController extends Controller
         $brands = RepairBrand::query()->orderBy('brand')->get(['id', 'brand']);
         $types = RepairServiceType::query()->orderBy('id')->get(['id', 'name']);
         $devices = RepairDevice::query()
-            ->with(['brand:id,brand', 'prices:id,repair_device_id,repair_service_type_id,price'])
+            ->with(['brand:id,brand', 'prices:id,repair_device_id,repair_service_type_id,price', 'lcdLabels'])
             ->orderBy('id')
             ->get()
             ->map(function (RepairDevice $device) {
@@ -387,6 +483,13 @@ class RepairDictionaryController extends Controller
                     'prices' => $device->prices->mapWithKeys(fn (RepairServicePrice $price) => [
                         (string) $price->repair_service_type_id => (int) $price->price,
                     ]),
+                    'lcd_labels' => $device->lcdLabels
+                        ->sortBy(fn (RepairDeviceLcdLabel $label) => mb_strtolower($label->label))
+                        ->values()
+                        ->map(fn (RepairDeviceLcdLabel $label) => [
+                            'id' => $label->id,
+                            'label' => $label->label,
+                        ]),
                 ];
             })
             ->values();

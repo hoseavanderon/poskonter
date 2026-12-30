@@ -1052,7 +1052,7 @@
                         <path d="M16 5l3 3-3 3M16 14l3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                     Persamaan LCD
-                    <span class="kamus-mono" x-text="lcdGroups.length"></span>
+                    <span class="kamus-mono" x-text="devices.filter((device) => (device.lcd_labels || []).length).length"></span>
                 </button>
                 <button type="button" class="kamus-btn-primary" @click="openDeviceModal()">+ Tambah Tipe HP</button>
             </div>
@@ -1216,27 +1216,26 @@
     </div>
 
     <div x-show="!loading && viewMode === 'lcd' && filteredLcdGroups.length" class="kamus-grid">
-        <template x-for="group in filteredLcdGroups" :key="'group-' + group.id">
+        <template x-for="device in filteredLcdGroups" :key="'group-' + device.id">
             <article class="kamus-group-card">
                 <div class="kamus-group-head">
                     <div>
-                        <span class="kamus-brand-pill" x-text="lcdGroupPrimary(group)?.brand || 'LCD'"></span>
-                        <div class="kamus-index kamus-mono" x-text="lcdGroupCode(group)"></div>
+                        <span class="kamus-brand-pill" x-text="device.brand || 'LCD'"></span>
+                        <div class="kamus-index kamus-mono" x-text="lcdGroupCode(device)"></div>
                     </div>
-                    <span class="kamus-lcd-badge kamus-mono" x-text="'LCD ' + lcdPriceLabel(lcdGroupPrimary(group))"></span>
+                    <span class="kamus-lcd-badge kamus-mono" x-text="'LCD ' + lcdPriceLabel(device)"></span>
                 </div>
-                <h3 x-text="lcdGroupTitle(group)"></h3>
-                <p x-text="group.note || 'Tipe HP ini memakai LCD yang sama.'"></p>
+                <h3 x-text="deviceLabel(device)"></h3>
+                <p>Tipe HP ini memakai LCD yang sama.</p>
                 <div class="kamus-chip-row">
-                    <template x-for="alias in (group.aliases || [])" :key="'gchip-' + group.id + '-' + alias.id">
-                        <button type="button" class="kamus-group-chip"
-                            :class="{ 'is-main': alias.label === lcdGroupTitle(group) }"
-                            @click="jumpToLcdAlias(alias)" x-text="alias.label"></button>
+                    <button type="button" class="kamus-group-chip is-main" @click="jumpToGrid(device)" x-text="deviceLabel(device)"></button>
+                    <template x-for="peer in deviceLcdPeers(device)" :key="'gchip-' + device.id + '-' + peer.id">
+                        <button type="button" class="kamus-group-chip" @click="jumpToLcd(peer)" x-text="peer.label"></button>
                     </template>
                 </div>
                 <div class="kamus-group-foot">
-                    <button type="button" class="kamus-btn" @click="jumpToGrid(lcdGroupPrimary(group))" :disabled="!lcdGroupPrimary(group)">Lihat Harga Servis</button>
-                    <button type="button" class="kamus-btn-primary" @click="openLcdGroup(group)">+ Tambah Tipe</button>
+                    <button type="button" class="kamus-btn" @click="jumpToGrid(device)">Lihat Harga Servis</button>
+                    <button type="button" class="kamus-btn-primary" @click="openLcdModal(device)">+ Tambah Tipe</button>
                 </div>
             </article>
         </template>
@@ -1313,7 +1312,7 @@
         <div class="kamus-modal-overlay" x-show="modal.kind === 'lcd'" x-cloak @click.self="closeModal()">
             <div class="kamus-modal" @click.stop>
                 <h3>Persamaan LCD</h3>
-                <p>Ketik tipe HP yang memakai LCD sama. Nama tidak harus ada di kamus.</p>
+                <p>Ketik tipe HP yang memakai LCD sama. Nama langsung tampil di kartu ini, dan tidak harus ada di kamus.</p>
                 <label>Sama dengan</label>
                 <div class="kamus-badge-box" @click="$refs.lcdAliasInput?.focus()">
                     <template x-if="modal.anchorLabel">

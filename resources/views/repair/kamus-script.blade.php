@@ -31,15 +31,14 @@
 
             get filteredLcdGroups() {
                 const q = this.query.trim().toLowerCase();
-                return this.lcdGroups.filter((group) => {
-                    const devices = group.devices || [];
-                    const aliases = group.aliases || [];
-                    if (this.brandFilter && !devices.some((device) => Number(device.repair_brand_id) === Number(this.brandFilter))) {
-                        return false;
-                    }
+                return this.devices.filter((device) => {
+                    const labels = device.lcd_labels || [];
+                    if (!labels.length) return false;
+                    if (this.brandFilter && Number(device.repair_brand_id) !== Number(this.brandFilter)) return false;
                     if (!q) return true;
-                    return aliases.some((alias) => String(alias.label || '').toLowerCase().includes(q))
-                        || devices.some((device) => this.deviceLabel(device).toLowerCase().includes(q) || String(device.brand || '').toLowerCase().includes(q));
+                    return this.deviceLabel(device).toLowerCase().includes(q)
+                        || String(device.brand || '').toLowerCase().includes(q)
+                        || labels.some((row) => String(row.label || '').toLowerCase().includes(q));
                 });
             },
 
@@ -282,23 +281,7 @@
             },
 
             deviceLcdPeers(device) {
-                const peers = [];
-                const seen = new Set();
-                const selfKeys = this.deviceMatchKeys(device);
-                this.lcdGroups.forEach((group) => {
-                    const aliases = group.aliases || [];
-                    const linked = (group.devices || []).some((row) => Number(row.id) === Number(device.id))
-                        || aliases.some((alias) => selfKeys.includes(String(alias.label || '').toLowerCase())
-                            || Number(alias.repair_device_id) === Number(device.id));
-                    if (!linked) return;
-                    aliases.forEach((alias) => {
-                        const key = String(alias.label || '').toLowerCase();
-                        if (!key || selfKeys.includes(key) || Number(alias.repair_device_id) === Number(device.id) || seen.has(key)) return;
-                        seen.add(key);
-                        peers.push(alias);
-                    });
-                });
-                return peers;
+                return (device?.lcd_labels || []).filter((row) => String(row.label || '').trim() !== '');
             },
 
             deviceMatchKeys(device) {
@@ -323,18 +306,13 @@
                 return this.deviceLcdPeers(device).some((peer) => String(peer.label || '').toLowerCase().includes(q));
             },
 
-            lcdGroupPrimary(group) {
-                const devices = [...(group?.devices || [])]
-                    .map((device) => this.fullDevice(device))
-                    .sort((a, b) => Number(a.id) - Number(b.id));
-                const type = this.lcdType();
-                return devices.find((device) => type && this.hasPrice(device, type)) || devices[0] || null;
+            lcdGroupPrimary(device) {
+                return this.fullDevice(device);
             },
 
-            lcdGroupCode(group) {
-                const device = this.lcdGroupPrimary(group);
+            lcdGroupCode(device) {
                 const brand = String(device?.brand || 'LCD').replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || 'LC';
-                const model = String(device?.model || group?.id || '').replace(/[^a-z0-9]/gi, '').toUpperCase() || String(group?.id || '');
+                const model = String(device?.model || device?.id || '').replace(/[^a-z0-9]/gi, '').toUpperCase() || String(device?.id || '');
                 return 'LCD-' + brand + '-' + model;
             },
 
@@ -345,7 +323,7 @@
 
             footerSummary() {
                 if (this.viewMode === 'lcd') {
-                    return 'Menampilkan ' + this.filteredLcdGroups.length + ' dari ' + this.lcdGroups.length + ' grup persamaan LCD';
+                    return 'Menampilkan ' + this.filteredLcdGroups.length + ' dari ' + this.devices.filter((device) => (device.lcd_labels || []).length).length + ' tipe HP dengan persamaan LCD';
                 }
                 return 'Menampilkan ' + this.filteredDevices.length + ' dari ' + this.devices.length + ' tipe HP';
             },
@@ -494,34 +472,27 @@
             },
 
             openLcdModal(device = null) {
+                if (!device) {
+                    this.viewMode = 'lcd';
+                    return;
+                }
                 this.selectOpen = '';
-                const group = device ? this.groupForDevice(device.id) : null;
-                const anchorLabel = device ? this.deviceLabel(device) : '';
-                const labels = (group?.aliases || [])
-                    .map((alias) => alias.label)
-                    .filter((label) => String(label || '').toLowerCase() !== anchorLabel.toLowerCase());
                 this.modal = {
                     kind: 'lcd',
                     value: '',
                     brandId: '',
-                    deviceA: device ? String(device.id) : '',
+                    deviceA: String(device.id),
                     deviceB: '',
-                    groupId: group ? String(group.id) : '',
-                    anchorLabel,
-                    labels,
+                    groupId: '',
+                    anchorLabel: this.deviceLabel(device),
+                    labels: (device.lcd_labels || []).map((row) => row.label),
                     draft: '',
                 };
                 this.$nextTick(() => this.$refs.lcdAliasInput?.focus());
             },
 
-            openLcdGroup(group) {
-                const primary = this.lcdGroupPrimary(group);
-                this.openLcdModal(primary);
-                if (!primary && group) {
-                    this.modal.groupId = String(group.id);
-                    this.modal.anchorLabel = '';
-                    this.modal.labels = (group.aliases || []).map((alias) => alias.label);
-                }
+            openLcdGroup(device) {
+                this.openLcdModal(device);
             },
 
             closeModal() {
@@ -637,7 +608,6 @@
                 if (this.saving) return;
                 this.commitLcdDraft(false);
                 const labels = [];
-                if (this.modal.anchorLabel) labels.push(this.modal.anchorLabel);
                 this.modal.labels.forEach((label) => labels.push(label));
                 const unique = [];
                 const seen = new Set();
@@ -648,28 +618,24 @@
                     seen.add(key);
                     unique.push(clean);
                 });
-                if (unique.length < 2) {
-                    this.showToast('Ketik minimal 2 tipe HP.', false);
+                const deviceId = Number(this.modal.deviceA);
+                if (!deviceId) {
+                    this.showToast('Buka persamaan dari kartu tipe HP.', false);
+                    return;
+                }
+                if (!unique.length) {
+                    this.showToast('Ketik minimal 1 tipe HP.', false);
                     return;
                 }
                 this.saving = true;
                 this.error = '';
                 try {
-                    const groupId = Number(this.modal.groupId);
-                    if (groupId) {
-                        await this.request(kamusBase + '/lcd-groups/' + groupId, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ labels: unique }),
-                        });
-                    } else {
-                        await this.request(kamusBase + '/lcd-groups', {
-                            method: 'POST',
-                            body: JSON.stringify({ labels: unique }),
-                        });
-                    }
+                    await this.request(kamusBase + '/devices/' + deviceId + '/lcd-labels', {
+                        method: 'PUT',
+                        body: JSON.stringify({ labels: unique }),
+                    });
                     this.showToast('Tersimpan');
                     this.closeModal();
-                    this.viewMode = 'lcd';
                 } catch (error) {
                     this.error = error.message;
                     this.showToast(error.message, false);

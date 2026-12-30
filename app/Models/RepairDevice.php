@@ -35,4 +35,9 @@ class RepairDevice extends Model
             'repair_lcd_group_id'
         )->withTimestamps();
     }
+
+    public function lcdLabels(): HasMany
+    {
+        return $this->hasMany(RepairDeviceLcdLabel::class, 'repair_device_id');
+    }
 }

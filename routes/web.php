@@ -69,6 +69,7 @@ Route::middleware([
     Route::post('/kamus-service/types', [RepairDictionaryController::class, 'storeType']);
     Route::patch('/kamus-service/types/{repairServiceType}', [RepairDictionaryController::class, 'updateType']);
     Route::put('/kamus-service/prices', [RepairDictionaryController::class, 'savePrice']);
+    Route::put('/kamus-service/devices/{repairDevice}/lcd-labels', [RepairDictionaryController::class, 'saveLcdLabels']);
     Route::post('/kamus-service/lcd-groups', [RepairDictionaryController::class, 'storeLcdGroup']);
     Route::patch('/kamus-service/lcd-groups/{repairLcdGroup}', [RepairDictionaryController::class, 'updateLcdGroup']);
     Route::delete('/kamus-service/lcd-groups/{repairLcdGroup}', [RepairDictionaryController::class, 'destroyLcdGroup']);
