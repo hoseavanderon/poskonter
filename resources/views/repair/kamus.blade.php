@@ -211,21 +211,29 @@
         min-width: 0;
     }
 
-    .kamus-search {
+    .kamus-page input.kamus-search[type="search"] {
         width: 100%;
         height: 46px;
-        padding: 0 42px 0 42px;
-        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.08));
-        border-radius: 14px;
-        background: var(--surface-secondary, #f2f2f7);
+        padding: 0 44px 0 42px !important;
+        border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.08)) !important;
+        border-radius: 14px !important;
+        background: var(--surface-secondary, #f2f2f7) !important;
         color: inherit;
         outline: none;
     }
 
-    .kamus-search:focus {
-        border-color: var(--accent, #007aff);
-        box-shadow: var(--shadow-focus, 0 0 0 3px rgba(0, 122, 255, 0.12));
-        background: var(--surface, #fff);
+    .kamus-search::-webkit-search-decoration,
+    .kamus-search::-webkit-search-cancel-button,
+    .kamus-search::-webkit-search-results-button,
+    .kamus-search::-webkit-search-results-decoration {
+        display: none;
+        -webkit-appearance: none;
+    }
+
+    .kamus-page input.kamus-search[type="search"]:focus {
+        border-color: var(--accent, #007aff) !important;
+        box-shadow: var(--shadow-focus, 0 0 0 3px rgba(0, 122, 255, 0.12)) !important;
+        background: var(--surface, #fff) !important;
     }
 
     .kamus-search-icon,
@@ -243,7 +251,7 @@
     }
 
     .kamus-search-clear {
-        right: 36px;
+        right: 12px;
         width: 22px;
         height: 22px;
         border: 0;
@@ -452,6 +460,7 @@
     }
 
     .kamus-card-head { align-items: flex-start; margin-bottom: 12px; }
+    .kamus-card-head > div { flex: 1; min-width: 0; }
 
     .kamus-device-card h3,
     .kamus-group-card h3,
@@ -460,27 +469,36 @@
         font-size: 18px;
         font-weight: 750;
         letter-spacing: -0.03em;
-        cursor: text;
+        cursor: pointer;
     }
 
-    .kamus-page .kamus-name-edit,
-    .kamus-page .kamus-name-edit:focus {
+    .kamus-device-card h3:hover,
+    .kamus-group-card h3:hover,
+    .kamus-list-name:hover {
+        color: var(--accent, #007aff);
+    }
+
+    .kamus-page input.kamus-name-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .kamus-page input.kamus-name-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus {
         display: block;
         width: 100%;
+        height: 36px;
         margin: 6px 0 0;
-        padding: 0 0 1px !important;
-        border: 0 !important;
-        border-bottom: 1px solid var(--accent, #007aff) !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        background-color: transparent !important;
-        color: inherit !important;
-        box-shadow: none !important;
+        padding: 0 10px !important;
+        border: 1px solid var(--accent, #007aff) !important;
+        border-color: var(--accent, #007aff) !important;
+        border-radius: 10px !important;
+        background: var(--surface, #fff) !important;
+        background-color: var(--surface, #fff) !important;
+        color: var(--text-primary, #1d1d1f) !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #007aff) 18%, transparent) !important;
         outline: none !important;
-        font-size: 18px;
+        caret-color: var(--accent, #007aff) !important;
+        cursor: text !important;
+        font-size: 16px;
         font-weight: 750;
         letter-spacing: -0.03em;
-        line-height: 1.25;
+        line-height: 34px;
         --tw-ring-shadow: 0 0 #0000 !important;
         --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
@@ -1094,7 +1112,7 @@
                     @keydown.arrow-up.prevent="moveHighlight(-1)"
                     @keydown.enter.prevent="chooseHighlighted()">
                 <button type="button" class="kamus-search-clear" x-show="query" @click="clearSearch()" aria-label="Hapus pencarian">×</button>
-                <span class="kamus-search-slash kamus-mono">/</span>
+                <span class="kamus-search-slash kamus-mono" x-show="!query">/</span>
                 <div class="kamus-suggest" x-show="searchOpen && searchSuggestions.length" x-cloak>
                     <template x-for="(item, index) in searchSuggestions" :key="'sug-' + item.device.id">
                         <button type="button" :class="{ 'is-on': highlightIndex === index }" @mousedown.prevent="applySuggestion(item)">
@@ -1149,6 +1167,7 @@
                         <span class="kamus-brand-pill" x-text="device.brand"></span>
                         <template x-if="isNameEdit(device.id)">
                             <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                                autocomplete="off" spellcheck="false"
                                 @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
                                 @blur="saveEdit()" @click.stop>
                         </template>
@@ -1205,6 +1224,7 @@
                         <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
                         <template x-if="isNameEdit(device.id)">
                             <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                                autocomplete="off" spellcheck="false"
                                 @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
                                 @blur="saveEdit()" @click.stop>
                         </template>
@@ -1263,6 +1283,7 @@
                 </div>
                 <template x-if="isNameEdit(device.id)">
                     <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                        autocomplete="off" spellcheck="false"
                         @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
                         @blur="saveEdit()" @click.stop>
                 </template>

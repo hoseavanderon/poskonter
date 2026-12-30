@@ -660,13 +660,16 @@
                     typeId: null,
                     value: this.deviceLabel(device),
                 };
-                this.$nextTick(() => {
+                const focusName = () => {
                     const input = [...this.$el.querySelectorAll('[data-kamus-edit]')]
                         .find((node) => node.getClientRects().length > 0);
-                    if (input) {
-                        input.focus();
-                        input.select?.();
-                    }
+                    if (!input) return;
+                    input.focus();
+                    input.select?.();
+                };
+                this.$nextTick(() => {
+                    focusName();
+                    setTimeout(focusName, 0);
                 });
             },
 
