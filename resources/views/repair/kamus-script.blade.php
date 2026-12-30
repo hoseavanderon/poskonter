@@ -531,12 +531,15 @@
 
             onLcdAliasKey(event) {
                 if (event.key === ' ' || event.code === 'Space') {
-                    if (!String(this.modal.draft || '').trim()) {
+                    const draft = String(this.modal.draft || '');
+                    if (!draft.trim()) {
                         event.preventDefault();
                         return;
                     }
-                    event.preventDefault();
-                    this.commitLcdDraft(false);
+                    if (/\s$/.test(draft)) {
+                        event.preventDefault();
+                        this.commitLcdDraft(false);
+                    }
                     return;
                 }
                 if (event.key === 'Backspace' && !String(this.modal.draft || '') && this.modal.labels.length) {

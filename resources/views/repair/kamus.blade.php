@@ -1326,11 +1326,11 @@
                         </span>
                     </template>
                     <input type="text" x-ref="lcdAliasInput" x-model="modal.draft" data-kamus-modal
-                        placeholder="Ketik tipe HP, lalu spasi"
+                        placeholder="Ketik tipe HP, lalu spasi 2 kali"
                         @keydown.stop="onLcdAliasKey($event)"
                         @keydown.enter.prevent.stop="commitLcdDraft(true)">
                 </div>
-                <p class="kamus-badge-hint">Spasi mengubah ketikan menjadi badge. Nama yang memakai spasi, ketik lengkap lalu tekan Enter.</p>
+                <p class="kamus-badge-hint">Ketik nama lengkap, termasuk spasinya. Tekan spasi sekali lagi untuk membuat badge.</p>
                 <div class="kamus-modal-actions">
                     <button type="button" class="kamus-btn" @click="closeModal()">Batal</button>
                     <button type="button" class="kamus-btn-primary" @click="saveLcdPair()">Simpan</button>

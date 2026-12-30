@@ -28,7 +28,7 @@ class RepairDictionaryTest extends TestCase
             ->assertSee('x-text="deviceLabel(device)"', false)
             ->assertDontSee('<th>Brand</th>', false)
             ->assertSee('saveLcdPair()', false)
-            ->assertSee('Ketik tipe HP, lalu spasi', false)
+            ->assertSee('Ketik tipe HP, lalu spasi 2 kali', false)
             ->assertSee('Reset Pencarian & Filter', false)
             ->assertSee('kamus-switch-pill', false)
             ->assertSee('syncViewSwitch', false)
