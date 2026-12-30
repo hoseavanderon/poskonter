@@ -16,9 +16,14 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Models\Cashbook;
 use App\Models\CashbookWallet;
+use App\Services\DebtLedger;
 
 class PosController extends Controller
 {
+    public function __construct(private DebtLedger $debts)
+    {
+    }
+
     public function index()
     {
         $outletId = Auth::user()->outlet_id ?? 1;
@@ -702,69 +707,12 @@ class PosController extends Controller
             ->groupBy('apps.name')
             ->get();
 
-        // --- UTANG (belum dibayar)
-        $utangFisik = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereDate('transactions.created_at', $today)
-            ->whereNotNull('transactions.customer_id')
-            ->whereNull('transactions.paid_at')
-            ->whereNull('transactions.deleted_at')
-            ->select('customers.name', 'transactions.subtotal')
-            ->get();
-
-        $utangDigital = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereDate('digital_transactions.created_at', $today)
-            ->whereNotNull('digital_transactions.customer_id')
-            ->whereNull('digital_transactions.paid_at')
-            ->whereNull('digital_transactions.deleted_at')
-            ->select('customers.name', 'digital_transactions.subtotal')
-            ->get();
-
-        $utangList = $utangFisik->merge($utangDigital)
-            ->groupBy('name')
-            ->map(fn($items) => [
-                'name' => $items->first()->name,
-                'subtotal' => $items->sum('subtotal'),
-            ])
-            ->values();
-
+        $todayStart = Carbon::parse($today)->startOfDay();
+        $todayEnd = Carbon::parse($today)->endOfDay();
+        $utangList = $this->debts->utangList((int) $outletId, $todayStart, $todayEnd);
         $totalUtang = $utangList->sum('subtotal');
-
-        // --- BAYAR UTANG (LIST)
-        $bayarUtangFisikList = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereNotNull('transactions.paid_at')
-            ->whereDate('transactions.paid_at', $today)
-            ->whereRaw('DATE(transactions.created_at) <> DATE(transactions.paid_at)')
-            ->whereNull('transactions.deleted_at')
-            ->select('customers.name', 'transactions.subtotal')
-            ->get();
-
-        $bayarUtangDigitalList = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereNotNull('digital_transactions.paid_at')
-            ->whereDate('digital_transactions.paid_at', $today)
-            ->whereRaw('DATE(digital_transactions.created_at) <> DATE(digital_transactions.paid_at)')
-            ->whereNull('digital_transactions.deleted_at')
-            ->select('customers.name', 'digital_transactions.subtotal')
-            ->get();
-
-        // Gabungan list bayar utang
-        $bayarUtangList = $bayarUtangFisikList->merge($bayarUtangDigitalList)
-            ->groupBy('name')
-            ->map(fn($items) => [
-                'name' => $items->first()->name,
-                'subtotal' => $items->sum('subtotal'),
-            ])
-            ->values();
-
-        // Total bayar utang (angka)
-        $bayarUtang = $bayarUtangFisikList->sum('subtotal') + $bayarUtangDigitalList->sum('subtotal');
+        $bayarUtangList = $this->debts->pembayaranList((int) $outletId, $todayStart, $todayEnd, true);
+        $bayarUtang = $bayarUtangList->sum('subtotal');
 
         // --- TOTAL PENJUALAN
         $totalPenjualan = $barangTotal + $totalDigitalNormal;

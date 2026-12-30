@@ -12,6 +12,7 @@ class Transaction extends Model
 
     protected $fillable = [
         'subtotal',
+        'paid_amount',
         'dibayar',
         'kembalian',
         'nomor_nota',

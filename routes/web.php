@@ -97,6 +97,7 @@ Route::middleware([
     // ===================================================
     Route::get('/customer', [CustomerController::class, 'index'])->name('customer');
     Route::post('/customers/pay-debt/{id}', [CustomerController::class, 'payDebt'])->name('customers.payDebt');
+    Route::post('/customers/{customer}/payments', [CustomerController::class, 'receivePayment'])->name('customers.receivePayment');
 
     // ===================================================
     // 📦 HISTORY STOK

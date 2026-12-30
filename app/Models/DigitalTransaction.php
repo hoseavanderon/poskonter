@@ -19,6 +19,7 @@ class DigitalTransaction extends Model
         'nominal',
         'harga_jual',
         'subtotal',
+        'paid_amount',
         'dibayar',
         'kembalian',
         'total',

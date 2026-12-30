@@ -224,10 +224,8 @@
                     <div class="flex justify-between items-center w-full mt-auto">
                         <p class="text-xs text-gray-400">Utang:</p>
                         <p class="text-sm font-semibold"
-                            :class="item.debts.length > 0 ? 'text-yellow-400' : 'text-gray-400'"
-                            x-text="item.debts.length > 0 
-                            ? 'Rp ' + Number(item.debts.reduce((sum, d) => sum + Number(d.subtotal || 0), 0)).toLocaleString('id-ID') 
-                            : 'Lunas'">
+                            :class="debtTotal(item) > 0 ? 'text-yellow-400' : 'text-gray-400'"
+                            x-text="debtTotal(item) > 0 ? formatRupiah(debtTotal(item)) : 'Lunas'">
                         </p>
                     </div>
                 </div>
@@ -245,7 +243,7 @@
         <div x-show="selectedCustomer" x-transition.opacity.duration.300ms
             class="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3">
 
-            <div @click.outside="if (!showPayConfirm) selectedCustomer = null" x-transition.scale.duration.300ms
+            <div @click.outside="if (!showPayConfirm && !showPayForm) selectedCustomer = null" x-transition.scale.duration.300ms
                 class="bg-gray-900 text-gray-100 rounded-2xl shadow-2xl p-6 w-full max-w-3xl border border-gray-700 relative
                 max-h-[80vh] overflow-y-auto">
 
@@ -308,7 +306,16 @@
 
                     <!-- Utang Pelanggan -->
                     <div>
-                        <h3 class="text-sm font-semibold mb-2 text-gray-300 uppercase tracking-wide">Utang Pelanggan</h3>
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wide">Utang Pelanggan</h3>
+                            <button type="button" x-show="debtTotal(selectedCustomer) > 0"
+                                @click.stop="openPayForm()"
+                                class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-md shadow-sm transition">
+                                Terima Pembayaran
+                            </button>
+                        </div>
+                        <p class="text-sm font-semibold text-yellow-400 mb-3" x-show="debtTotal(selectedCustomer) > 0"
+                            x-text="'Sisa utang ' + formatRupiah(debtTotal(selectedCustomer))"></p>
                         <template x-if="selectedCustomer.debts.length > 0">
                             <div class="space-y-2">
                                 <template x-for="debt in selectedCustomer.debts" :key="debt.type + '-' + debt.id">
@@ -323,10 +330,11 @@
                                             Produk: <span class="font-semibold text-gray-100"
                                                 x-text="debtItemName(debt)"></span>
                                         </p>
-                                        <p class="text-sm font-bold text-yellow-400 mt-1">Rp <span
-                                                x-text="Number(debt.subtotal).toLocaleString('id-ID')"></span></p>
+                                        <p class="text-sm font-bold text-yellow-400 mt-1"
+                                            x-text="'Sisa ' + formatRupiah(debtRemaining(debt))"></p>
+                                        <p class="text-xs text-gray-400 mt-1"
+                                            x-text="'Total ' + formatRupiah(debt.subtotal) + ' · Dibayar ' + formatRupiah(debtPaid(debt))"></p>
 
-                                        <!-- Tombol Lunaskan -->
                                         <div class="flex justify-end mt-3">
                                             <button @click.stop="openPayConfirm(debt, selectedCustomer)"
                                                 class="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-md shadow-sm transition-all duration-300 hover:shadow-lg active:scale-95 flex items-center gap-1">
@@ -339,6 +347,19 @@
                         </template>
                         <template x-if="selectedCustomer.debts.length === 0">
                             <p class="text-gray-500 italic text-sm">Tidak ada utang pelanggan.</p>
+                        </template>
+                        <template x-if="(selectedCustomer.payments || []).length > 0">
+                            <div class="mt-4">
+                                <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Riwayat Pembayaran</h4>
+                                <div class="space-y-1">
+                                    <template x-for="payment in selectedCustomer.payments" :key="payment.id">
+                                        <div class="flex justify-between text-xs text-gray-300">
+                                            <span x-text="formatLongDate(payment.paid_at)"></span>
+                                            <span class="font-semibold text-green-400" x-text="formatRupiah(payment.amount)"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
                         </template>
                     </div>
 
@@ -353,11 +374,12 @@
                 class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-[90%] max-w-sm text-center">
                 <h3 class="text-lg font-semibold mb-2 text-gray-800 dark:text-gray-100">Lunaskan Utang?</h3>
                 <p class="text-sm text-gray-600 dark:text-gray-300 mb-5">
-                    Apakah Anda yakin ingin menandai transaksi
-                    <br> dengan nomor nota:
+                    Lunasi sisa
                     <span class="font-semibold text-green-600 dark:text-green-400"
-                        x-text="debtToPay?.nomor_nota || '-'"></span>
-                    <br> sebagai <strong>lunas</strong>?
+                        x-text="formatRupiah(debtRemaining(debtToPay))"></span>
+                    <br> untuk nota
+                    <span class="font-semibold text-green-600 dark:text-green-400"
+                        x-text="debtToPay?.nomor_nota || '-'"></span>?
                 </p>
                 <div class="flex justify-center gap-3">
                     <button @click="showPayConfirm = false"
@@ -370,6 +392,40 @@
 
                         <span x-text="isPaying ? 'Memproses...' : 'Lunaskan'"></span>
 
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Terima Pembayaran -->
+        <div x-show="showPayForm" x-transition.opacity.duration.300ms
+            class="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-3">
+            <div x-show="showPayForm" x-transition.scale.duration.300ms
+                class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md">
+                <h3 class="text-lg font-semibold mb-1 text-gray-800 dark:text-gray-100">Terima Pembayaran</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-4"
+                    x-text="'Sisa utang ' + formatRupiah(debtTotal(selectedCustomer))"></p>
+                <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Nominal diterima</label>
+                <input type="text" inputmode="numeric" x-model="payAmount"
+                    class="w-full mb-3 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100"
+                    placeholder="Contoh 200000" @keydown.enter.prevent="confirmReceivePayment()">
+                <div class="mb-4 space-y-1" x-show="paymentPreview().length">
+                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">Alokasi dari nota tertua</p>
+                    <template x-for="row in paymentPreview()" :key="row.key">
+                        <div class="flex justify-between text-xs text-gray-700 dark:text-gray-200">
+                            <span x-text="row.nomor_nota"></span>
+                            <span x-text="formatRupiah(row.amount) + (row.remaining > 0 ? ' · sisa ' + formatRupiah(row.remaining) : ' · lunas')"></span>
+                        </div>
+                    </template>
+                </div>
+                <p class="text-xs text-red-500 mb-3" x-show="payError" x-text="payError"></p>
+                <div class="flex justify-end gap-3">
+                    <button @click="closePayForm()"
+                        class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100">Batal</button>
+                    <button @click="confirmReceivePayment()" :disabled="isPaying"
+                        :class="isPaying ? 'opacity-50 cursor-not-allowed' : ''"
+                        class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+                        <span x-text="isPaying ? 'Memproses...' : 'Simpan Pembayaran'"></span>
                     </button>
                 </div>
             </div>
@@ -392,6 +448,9 @@
                 search: '',
                 selectedCustomer: null,
                 showPayConfirm: false,
+                showPayForm: false,
+                payAmount: '',
+                payError: '',
                 debtToPay: null,
                 customerOfDebt: null,
                 toast: {
@@ -415,6 +474,32 @@
 
                 formatRupiah(amount) {
                     return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+                },
+
+                debtPaid(debt) {
+                    return Number(debt?.paid_amount || 0);
+                },
+
+                debtRemaining(debt) {
+                    if (!debt) return 0;
+                    if (debt.remaining !== undefined && debt.remaining !== null) return Number(debt.remaining || 0);
+                    return Math.max(0, Number(debt.subtotal || 0) - this.debtPaid(debt));
+                },
+
+                debtTotal(customer) {
+                    return (customer?.debts || []).reduce((sum, debt) => sum + this.debtRemaining(debt), 0);
+                },
+
+                applyCustomerUpdate(payload) {
+                    if (!payload) return;
+                    const index = this.customers.findIndex(item => Number(item.id) === Number(payload.id));
+                    if (index >= 0) this.customers[index] = payload;
+                    if (this.selectedCustomer && Number(this.selectedCustomer.id) === Number(payload.id)) {
+                        this.selectedCustomer = payload;
+                    }
+                    if (this.customerOfDebt && Number(this.customerOfDebt.id) === Number(payload.id)) {
+                        this.customerOfDebt = payload;
+                    }
                 },
 
                 shortName(name) {
@@ -444,10 +529,13 @@
 
                     const lines = [`*${item.name}*`];
                     debts.forEach((debt) => {
-                        lines.push(`${this.shortName(this.debtItemName(debt))} — ${this.formatRupiah(debt.subtotal)}`);
+                        const remaining = this.debtRemaining(debt);
+                        const paid = this.debtPaid(debt);
+                        const suffix = paid > 0 ? ` (sisa dari ${this.formatRupiah(debt.subtotal)})` : '';
+                        lines.push(`${this.shortName(this.debtItemName(debt))} — ${this.formatRupiah(remaining)}${suffix}`);
                     });
 
-                    const total = debts.reduce((sum, debt) => sum + Number(debt.subtotal || 0), 0);
+                    const total = this.debtTotal(item);
                     lines.push(`*Total ${this.formatRupiah(total)}*`);
                     return lines.join('\n');
                 },
@@ -513,12 +601,11 @@
                                 type: this.debtToPay.type
                             })
                         })
-                        .then(res => {
-                            if (!res.ok) throw new Error('Gagal memperbarui status');
+                        .then(async res => {
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) throw new Error(data.error || 'Gagal memperbarui status');
 
-                            customer.debts = customer.debts.filter(d =>
-                                !(d.id === debtId && d.type === this.debtToPay.type)
-                            );
+                            this.applyCustomerUpdate(data.customer);
 
                             this.showToast('Utang berhasil dilunaskan ✅');
 
@@ -531,6 +618,85 @@
                         })
                         .catch(err => {
                             alert('Terjadi kesalahan: ' + err.message);
+                        })
+                        .finally(() => {
+                            this.isPaying = false;
+                        });
+                },
+
+                openPayForm() {
+                    this.payAmount = '';
+                    this.payError = '';
+                    this.showPayForm = true;
+                },
+
+                closePayForm() {
+                    this.showPayForm = false;
+                    this.payAmount = '';
+                    this.payError = '';
+                },
+
+                parsedPayAmount() {
+                    return Number(String(this.payAmount || '').replace(/[^\d]/g, '')) || 0;
+                },
+
+                paymentPreview() {
+                    const amount = this.parsedPayAmount();
+                    if (!amount || !this.selectedCustomer) return [];
+
+                    let left = amount;
+                    return [...(this.selectedCustomer.debts || [])]
+                        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id - b.id)
+                        .map((debt) => {
+                            if (left <= 0) return null;
+                            const remaining = this.debtRemaining(debt);
+                            const pay = Math.min(left, remaining);
+                            left -= pay;
+                            return {
+                                key: debt.type + '-' + debt.id,
+                                nomor_nota: debt.nomor_nota,
+                                amount: pay,
+                                remaining: remaining - pay,
+                            };
+                        })
+                        .filter(Boolean);
+                },
+
+                confirmReceivePayment() {
+                    if (!this.selectedCustomer || this.isPaying) return;
+
+                    const amount = this.parsedPayAmount();
+                    const total = this.debtTotal(this.selectedCustomer);
+                    if (amount <= 0) {
+                        this.payError = 'Isi nominal pembayaran.';
+                        return;
+                    }
+                    if (amount > total) {
+                        this.payError = 'Nominal melebihi sisa utang.';
+                        return;
+                    }
+
+                    this.isPaying = true;
+                    this.payError = '';
+
+                    fetch(`/customers/${this.selectedCustomer.id}/payments`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ amount })
+                        })
+                        .then(async res => {
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok) throw new Error(data.error || 'Gagal mencatat pembayaran');
+                            this.applyCustomerUpdate(data.customer);
+                            this.closePayForm();
+                            this.showToast('Pembayaran ' + this.formatRupiah(amount) + ' tercatat');
+                        })
+                        .catch(err => {
+                            this.payError = err.message;
                         })
                         .finally(() => {
                             this.isPaying = false;

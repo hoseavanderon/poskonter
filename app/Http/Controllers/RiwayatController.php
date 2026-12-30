@@ -6,19 +6,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use App\Services\DebtLedger;
 
 class RiwayatController extends Controller
 {
+    public function __construct(private DebtLedger $debts)
+    {
+    }
+
     public function index()
     {
         $today = Carbon::today()->format('Y-m-d');
         $data = $this->fetchDataByDate($today);
-
-        $data['empty'] = (
-            $data['categories']->isEmpty() &&
-            $data['productTransactions']->isEmpty() &&
-            $data['digitalTransactions']->isEmpty()
-        );
 
         return view('riwayat.index', [
             'defaultData' => $data,
@@ -29,12 +28,6 @@ class RiwayatController extends Controller
     {
         $tanggal = $request->query('tanggal', Carbon::today()->format('Y-m-d'));
         $data = $this->fetchDataByDate($tanggal);
-
-        $data['empty'] = (
-            $data['categories']->isEmpty() &&
-            $data['productTransactions']->isEmpty() &&
-            $data['digitalTransactions']->isEmpty()
-        );
 
         return response()->json($data);
     }
@@ -233,66 +226,10 @@ class RiwayatController extends Controller
                 ];
             });
 
-        // --- UTANG
-        $utangFisik = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereDate('transactions.created_at', $tanggal)
-            ->whereNotNull('transactions.customer_id')
-            ->whereNull('transactions.paid_at')
-            ->whereNull('transactions.deleted_at') // <- tambahkan ini
-            ->select('customers.name', 'transactions.subtotal')
-            ->get();
-
-        $utangDigital = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereDate('digital_transactions.created_at', $tanggal)
-            ->whereNotNull('digital_transactions.customer_id')
-            ->whereNull('digital_transactions.paid_at')
-            ->whereNull('digital_transactions.deleted_at')
-            ->select('customers.name', 'digital_transactions.subtotal')
-            ->get();
-
-        $utangList = $utangFisik->merge($utangDigital)
-            ->groupBy('name')
-            ->map(function ($items) {
-                return [
-                    'name' => $items->first()->name,
-                    'subtotal' => $items->sum('subtotal'),
-                ];
-            })
-            ->values();
-
-        $pembayaranUtangFisik = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereNotNull('transactions.paid_at')
-            ->whereBetween('transactions.paid_at', [
-                Carbon::parse($tanggal)->startOfDay(),
-                Carbon::parse($tanggal)->endOfDay()
-            ])
-            ->whereNull('transactions.deleted_at')
-            ->whereRaw('DATE(transactions.created_at) <> DATE(transactions.paid_at)')
-            ->select('customers.name', 'transactions.subtotal', 'transactions.created_at', 'transactions.paid_at')
-            ->get();
-
-        $pembayaranUtangDigital = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereNotNull('digital_transactions.paid_at')
-            ->whereBetween('digital_transactions.paid_at', [
-                Carbon::parse($tanggal)->startOfDay(),
-                Carbon::parse($tanggal)->endOfDay()
-            ])
-            ->whereNull('digital_transactions.deleted_at')
-            ->whereRaw('DATE(digital_transactions.created_at) <> DATE(digital_transactions.paid_at)')
-            ->select('customers.name', 'digital_transactions.subtotal', 'digital_transactions.created_at', 'digital_transactions.paid_at')
-            ->get();
-
-        $pembayaranUtang = $pembayaranUtangFisik
-            ->merge($pembayaranUtangDigital)
-            ->values();
+        $dayStart = Carbon::parse($tanggal)->startOfDay();
+        $dayEnd = Carbon::parse($tanggal)->endOfDay();
+        $utangList = $this->debts->utangList((int) $outletId, $dayStart, $dayEnd);
+        $pembayaranUtang = $this->debts->pembayaranList((int) $outletId, $dayStart, $dayEnd);
 
         // --- TOTAL AKHIR
         $totalProduk = $productTransactions->sum('total');
@@ -305,7 +242,8 @@ class RiwayatController extends Controller
             $productTransactions->isEmpty() &&
             $digitalTransactions->isEmpty() &&
             $digitalPerApp->isEmpty() &&
-            $utangList->isEmpty()
+            $utangList->isEmpty() &&
+            $pembayaranUtang->isEmpty()
         );
 
         return [
@@ -630,72 +568,17 @@ class RiwayatController extends Controller
                 ];
             });
 
-        /**
-         * ========== UTANG ==========
-         */
-        $utangFisik = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereBetween(DB::raw('DATE(transactions.created_at)'), [$from, $to])
-            ->whereNotNull('transactions.customer_id')
-            ->whereNull('transactions.paid_at')
-            ->whereNull('transactions.deleted_at')
-            ->select('customers.name', 'transactions.subtotal')
-            ->get();
-
-        $utangDigital = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereBetween(DB::raw('DATE(digital_transactions.created_at)'), [$from, $to])
-            ->whereNotNull('digital_transactions.customer_id')
-            ->whereNull('digital_transactions.paid_at')
-            ->whereNull('digital_transactions.deleted_at') // 🔥 WAJIB
-            ->select('customers.name', 'digital_transactions.subtotal')
-            ->get();
-
-        $utangList = $utangFisik
-            ->merge($utangDigital)
-            ->groupBy('name')
-            ->map(fn($items) => [
-                'name' => $items->first()->name,
-                'subtotal' => $items->sum('subtotal'),
-            ])
-            ->values();
-
-        /**
-         * ========== PEMBAYARAN UTANG (paid_at) ==========
-         */
-
-        $pembayaranUtangFisik = DB::table('transactions')
-            ->join('customers', 'customers.id', '=', 'transactions.customer_id')
-            ->where('transactions.outlet_id', $outletId)
-            ->whereNotNull('transactions.paid_at')
-            ->whereBetween('transactions.paid_at', [$from, $to])
-            ->whereNull('transactions.deleted_at')
-            ->whereRaw('DATE(transactions.created_at) <> DATE(transactions.paid_at)')
-            ->select('customers.name', 'transactions.subtotal', 'transactions.created_at', 'transactions.paid_at')
-            ->get();
-
-        $pembayaranUtangDigital = DB::table('digital_transactions')
-            ->join('customers', 'customers.id', '=', 'digital_transactions.customer_id')
-            ->where('digital_transactions.outlet_id', $outletId)
-            ->whereNotNull('digital_transactions.paid_at')
-            ->whereBetween('digital_transactions.paid_at', [$from, $to])
-            ->whereNull('digital_transactions.deleted_at')
-            ->whereRaw('DATE(digital_transactions.created_at) <> DATE(digital_transactions.paid_at)')
-            ->select('customers.name', 'digital_transactions.subtotal', 'digital_transactions.created_at', 'digital_transactions.paid_at')
-            ->get();
-
-        $pembayaranUtang = $pembayaranUtangFisik
-            ->merge($pembayaranUtangDigital)
-            ->groupBy('name')
-            ->map(function ($items) {
-                return [
-                    'name' => $items->first()->name,
-                    'subtotal' => $items->sum('subtotal'),
-                ];
-            })
-            ->values();
+        $utangList = $this->debts->utangList(
+            (int) $outletId,
+            Carbon::parse($from)->startOfDay(),
+            Carbon::parse($to)->endOfDay()
+        );
+        $pembayaranUtang = $this->debts->pembayaranList(
+            (int) $outletId,
+            Carbon::parse($from)->startOfDay(),
+            Carbon::parse($to)->endOfDay(),
+            true
+        );
 
         $totalTransfer = collect($tfTarikByApp)
             ->sum(fn($item) => $item['tf'] ?? 0);
@@ -724,6 +607,7 @@ class RiwayatController extends Controller
                 && $digitalTransactions->isEmpty()
                 && $digitalPerApp->isEmpty()
                 && $utangList->isEmpty()
+                && $pembayaranUtang->isEmpty()
             ),
         ];
     }

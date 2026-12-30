@@ -7,9 +7,14 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\Services\DebtLedger;
 
 class AdminController extends Controller
 {
+    public function __construct(private DebtLedger $debts)
+    {
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -597,23 +602,7 @@ class AdminController extends Controller
 
     private function outstandingDebt(array $ids): float
     {
-        $fisik = (float) DB::table('transactions')
-            ->whereIn('outlet_id', $ids)
-            ->whereNotNull('customer_id')
-            ->whereNull('paid_at')
-            ->whereNull('deleted_at')
-            ->selectRaw('COALESCE(SUM(CAST(subtotal AS DECIMAL(15,2))), 0) as total')
-            ->value('total');
-
-        $digital = (float) DB::table('digital_transactions')
-            ->whereIn('outlet_id', $ids)
-            ->whereNotNull('customer_id')
-            ->whereNull('paid_at')
-            ->whereNull('deleted_at')
-            ->selectRaw('COALESCE(SUM(CAST(subtotal AS DECIMAL(15,2))), 0) as total')
-            ->value('total');
-
-        return $fisik + $digital;
+        return $this->debts->outstandingTotal($ids);
     }
 
     private function movementTotal(array $ids, array $productIds, Carbon $start, Carbon $end): float
