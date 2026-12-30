@@ -29,6 +29,12 @@ class RepairDictionaryTest extends TestCase
             ->assertDontSee('<th>Brand</th>', false)
             ->assertSee('saveLcdPair()', false)
             ->assertSee('Reset Pencarian & Filter', false)
+            ->assertSee('kamus-switch-pill', false)
+            ->assertSee('syncViewSwitch', false)
+            ->assertSee('kamus-select-btn', false)
+            ->assertSee('priceDensity()', false)
+            ->assertDontSee('<select x-model="modal.brandId">', false)
+            ->assertDontSee('Harga Ganti LCD, opsional', false)
             ->assertDontSee('Rp ×1.000', false)
             ->assertDontSee('Catatan, opsional', false);
 

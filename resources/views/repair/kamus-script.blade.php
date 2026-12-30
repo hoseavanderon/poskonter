@@ -18,7 +18,8 @@
             lcdGroups: [],
             edit: { kind: '', id: null, typeId: null, value: '' },
             skipBlur: false,
-            modal: { kind: '', value: '', brandId: '', lcdPrice: '', deviceA: '', deviceB: '' },
+            modal: { kind: '', value: '', brandId: '', deviceA: '', deviceB: '' },
+            selectOpen: '',
             toast: { show: false, ok: true, message: '' },
             toastTimer: null,
             statusNote: '',
@@ -111,9 +112,72 @@
 
             init() {
                 this.load();
+                this.bindViewSwitch();
+                this.$watch('viewMode', () => {
+                    this.$nextTick(() => this.syncViewSwitch());
+                });
                 document.addEventListener('click', (event) => {
                     if (!event.target.closest('.kamus-search-wrap')) this.searchOpen = false;
                 });
+            },
+
+            setViewMode(mode) {
+                this.viewMode = mode;
+            },
+
+            bindViewSwitch() {
+                this.$nextTick(() => {
+                    this.syncViewSwitch({ instant: true });
+                    requestAnimationFrame(() => this.syncViewSwitch({ instant: true }));
+                    if (this._viewSwitchBound) return;
+                    this._viewSwitchBound = true;
+                    const track = this.$refs.viewSwitch;
+                    if (track && typeof ResizeObserver !== 'undefined') {
+                        this._viewSwitchRo = new ResizeObserver(() => this.syncViewSwitch({ instant: true }));
+                        this._viewSwitchRo.observe(track);
+                    }
+                    window.addEventListener('resize', () => this.syncViewSwitch({ instant: true }));
+                    if (typeof IntersectionObserver !== 'undefined') {
+                        this._viewSwitchIo = new IntersectionObserver(() => this.syncViewSwitch({ instant: true }));
+                        this._viewSwitchIo.observe(this.$el);
+                    }
+                    if (document.fonts && document.fonts.ready) {
+                        document.fonts.ready.then(() => this.syncViewSwitch({ instant: true }));
+                    }
+                });
+            },
+
+            syncViewSwitch(opts = {}) {
+                const track = this.$refs.viewSwitch;
+                const wrap = track?.closest('.kamus-switch');
+                const btn = track?.querySelector(`[data-kamus-mode="${this.viewMode}"]`);
+                const pill = track?.querySelector('.kamus-switch-pill');
+                if (!track || !wrap || !btn || !pill) return;
+
+                const x = btn.offsetLeft;
+                const w = btn.offsetWidth;
+                const h = btn.offsetHeight;
+                if (w <= 0 || h <= 0) return;
+
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const ready = wrap.classList.contains('is-ready');
+                const instant = opts.instant || reduce || !ready;
+
+                if (instant) wrap.classList.add('noanim');
+
+                pill.style.width = `${w}px`;
+                pill.style.height = `${h}px`;
+                pill.style.transform = `translate3d(${x}px, 0, 0)`;
+
+                if (!ready) {
+                    void pill.offsetWidth;
+                    wrap.classList.add('is-ready');
+                }
+
+                if (instant) {
+                    void pill.offsetWidth;
+                    requestAnimationFrame(() => wrap.classList.remove('noanim'));
+                }
             },
 
             pageVisible() {
@@ -143,6 +207,14 @@
                 return !(value === undefined || value === null || value === '');
             },
 
+            priceDensity() {
+                const count = this.types.length;
+                if (count <= 4) return 'cozy';
+                if (count <= 6) return 'compact';
+                if (count <= 9) return 'tight';
+                return 'mini';
+            },
+
             fullDevice(device) {
                 if (!device) return null;
                 return this.devices.find((row) => Number(row.id) === Number(device.id)) || device;
@@ -165,6 +237,29 @@
             brandLabel(id) {
                 const brand = this.brands.find((row) => Number(row.id) === Number(id));
                 return brand ? brand.brand : '';
+            },
+
+            selectedDeviceLabel(id) {
+                const device = this.devices.find((row) => Number(row.id) === Number(id));
+                return device ? this.deviceLabel(device) : '';
+            },
+
+            toggleSelect(key) {
+                this.selectOpen = this.selectOpen === key ? '' : key;
+            },
+
+            closeSelect() {
+                this.selectOpen = '';
+            },
+
+            chooseBrand(id) {
+                this.modal.brandId = String(id);
+                this.closeSelect();
+            },
+
+            chooseDevice(field, id) {
+                this.modal[field] = String(id);
+                this.closeSelect();
             },
 
             brandDeviceCount(id) {
@@ -293,6 +388,7 @@
             },
 
             onEscape() {
+                if (this.selectOpen) return this.closeSelect();
                 if (this.modal.kind) return this.closeModal();
                 if (this.searchOpen) {
                     this.searchOpen = false;
@@ -302,7 +398,8 @@
             },
 
             openModal(kind) {
-                this.modal = { kind, value: '', brandId: '', lcdPrice: '', deviceA: '', deviceB: '' };
+                this.selectOpen = '';
+                this.modal = { kind, value: '', brandId: '', deviceA: '', deviceB: '' };
                 this.$nextTick(() => document.querySelector('[data-kamus-modal]')?.focus());
             },
 
@@ -311,18 +408,19 @@
             },
 
             openLcdModal(device = null) {
+                this.selectOpen = '';
                 this.modal = {
                     kind: 'lcd',
                     value: '',
                     brandId: '',
-                    lcdPrice: '',
                     deviceA: device ? String(device.id) : '',
                     deviceB: '',
                 };
             },
 
             closeModal() {
-                this.modal = { kind: '', value: '', brandId: '', lcdPrice: '', deviceA: '', deviceB: '' };
+                this.selectOpen = '';
+                this.modal = { kind: '', value: '', brandId: '', deviceA: '', deviceB: '' };
             },
 
             parsePrice(raw) {
@@ -371,19 +469,6 @@
                         method: 'POST',
                         body: JSON.stringify({ repair_brand_id: Number(this.modal.brandId), model }),
                     });
-                    const created = this.devices.find((device) => Number(device.repair_brand_id) === Number(this.modal.brandId) && device.model === model);
-                    const lcdType = this.lcdType();
-                    const price = this.parsePrice(this.modal.lcdPrice);
-                    if (created && lcdType && price !== null) {
-                        await this.request(kamusBase + '/prices', {
-                            method: 'PUT',
-                            body: JSON.stringify({
-                                repair_device_id: created.id,
-                                repair_service_type_id: lcdType.id,
-                                price,
-                            }),
-                        });
-                    }
                     this.showToast('Tersimpan');
                     this.closeModal();
                 } catch (error) {
