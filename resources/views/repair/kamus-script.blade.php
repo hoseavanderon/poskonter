@@ -653,6 +653,36 @@
                 }
             },
 
+            beginNameEdit(device) {
+                this.edit = {
+                    kind: 'name',
+                    id: device.id,
+                    typeId: null,
+                    value: this.deviceLabel(device),
+                };
+                this.$nextTick(() => {
+                    const input = [...this.$el.querySelectorAll('[data-kamus-edit]')]
+                        .find((node) => node.getClientRects().length > 0);
+                    if (input) {
+                        input.focus();
+                        input.select?.();
+                    }
+                });
+            },
+
+            isNameEdit(deviceId) {
+                return this.edit.kind === 'name' && Number(this.edit.id) === Number(deviceId);
+            },
+
+            modelFromEditedName(device, value) {
+                const brand = String(device?.brand || '').trim();
+                let model = String(value || '').trim();
+                if (brand && model.toLowerCase().startsWith(brand.toLowerCase() + ' ')) {
+                    model = model.slice(brand.length).trim();
+                }
+                return model;
+            },
+
             beginPriceEdit(device, type) {
                 const current = device.prices[type.id];
                 this.edit = {
@@ -685,7 +715,12 @@
 
             async saveEdit() {
                 await this.$nextTick();
-                if (this.skipBlur || this.saving || this.edit.kind !== 'price') return;
+                if (this.skipBlur || this.saving) return;
+                if (this.edit.kind === 'name') {
+                    await this.saveNameEdit();
+                    return;
+                }
+                if (this.edit.kind !== 'price') return;
                 this.saving = true;
                 this.error = '';
                 try {
@@ -698,6 +733,42 @@
                         }),
                     });
                     this.showToast('Harga diperbarui');
+                    this.cancelEdit();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            async saveNameEdit() {
+                const device = this.devices.find((row) => Number(row.id) === Number(this.edit.id));
+                const typed = String(this.edit.value || '').trim();
+                if (!device) {
+                    this.cancelEdit();
+                    return;
+                }
+                if (typed === this.deviceLabel(device)) {
+                    this.cancelEdit();
+                    return;
+                }
+                const model = this.modelFromEditedName(device, typed);
+                if (!model) {
+                    this.showToast('Nama tipe HP wajib diisi.', false);
+                    return;
+                }
+                this.saving = true;
+                this.error = '';
+                try {
+                    await this.request(kamusBase + '/devices/' + device.id, {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                            repair_brand_id: device.repair_brand_id,
+                            model,
+                        }),
+                    });
+                    this.showToast('Nama diperbarui');
                     this.cancelEdit();
                 } catch (error) {
                     this.error = error.message;

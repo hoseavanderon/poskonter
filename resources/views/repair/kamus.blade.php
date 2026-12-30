@@ -460,6 +460,29 @@
         font-size: 18px;
         font-weight: 750;
         letter-spacing: -0.03em;
+        cursor: text;
+    }
+
+    .kamus-page .kamus-name-edit,
+    .kamus-page .kamus-name-edit:focus {
+        display: block;
+        width: 100%;
+        margin: 6px 0 0;
+        padding: 0 0 1px !important;
+        border: 0 !important;
+        border-bottom: 1px solid var(--accent, #007aff) !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        color: inherit !important;
+        box-shadow: none !important;
+        outline: none !important;
+        font-size: 18px;
+        font-weight: 750;
+        letter-spacing: -0.03em;
+        line-height: 1.25;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
     }
 
     .kamus-index {
@@ -1042,7 +1065,7 @@
                         <h2 class="kamus-title">Kamus Service</h2>
                         <span class="kamus-count-badge kamus-mono" x-text="devices.length + ' Tipe HP'"></span>
                     </div>
-                    <p class="kamus-hint">Cari cepat dengan tombol / · Klik dua kali kotak harga untuk mengubah (Enter simpan, Esc batal)</p>
+                    <p class="kamus-hint">Cari cepat dengan tombol / · Klik dua kali nama atau kotak harga untuk mengubah (Enter simpan, Esc batal)</p>
                 </div>
             </div>
             <div class="kamus-hero-actions">
@@ -1124,7 +1147,14 @@
                 <div class="kamus-card-head">
                     <div>
                         <span class="kamus-brand-pill" x-text="device.brand"></span>
-                        <h3 x-text="deviceLabel(device)"></h3>
+                        <template x-if="isNameEdit(device.id)">
+                            <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                                @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
+                                @blur="saveEdit()" @click.stop>
+                        </template>
+                        <template x-if="!isNameEdit(device.id)">
+                            <h3 x-text="deviceLabel(device)" title="Klik dua kali untuk ubah nama" @dblclick.prevent="beginNameEdit(device)"></h3>
+                        </template>
                     </div>
                     <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
                 </div>
@@ -1173,7 +1203,14 @@
                 <div class="kamus-list-top">
                     <div class="kamus-list-id">
                         <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
-                        <div class="kamus-list-name" x-text="deviceLabel(device)"></div>
+                        <template x-if="isNameEdit(device.id)">
+                            <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                                @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
+                                @blur="saveEdit()" @click.stop>
+                        </template>
+                        <template x-if="!isNameEdit(device.id)">
+                            <div class="kamus-list-name" x-text="deviceLabel(device)" title="Klik dua kali untuk ubah nama" @dblclick.prevent="beginNameEdit(device)"></div>
+                        </template>
                         <span class="kamus-brand-pill" x-text="device.brand"></span>
                     </div>
                     <div class="kamus-list-prices" :class="'is-' + priceDensity()">
@@ -1224,7 +1261,14 @@
                         <div class="kamus-index kamus-mono" x-text="lcdGroupCode(device)"></div>
                     </div>
                 </div>
-                <h3 x-text="deviceLabel(device)"></h3>
+                <template x-if="isNameEdit(device.id)">
+                    <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                        @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
+                        @blur="saveEdit()" @click.stop>
+                </template>
+                <template x-if="!isNameEdit(device.id)">
+                    <h3 x-text="deviceLabel(device)" title="Klik dua kali untuk ubah nama" @dblclick.prevent="beginNameEdit(device)"></h3>
+                </template>
                 <div class="kamus-chip-row">
                     <button type="button" class="kamus-group-chip is-main" @click="jumpToGrid(device)" x-text="deviceLabel(device)"></button>
                     <template x-for="peer in deviceLcdPeers(device)" :key="'gchip-' + device.id + '-' + peer.id">
