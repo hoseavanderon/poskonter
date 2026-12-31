@@ -18,6 +18,7 @@
             lcdGroups: [],
             edit: { kind: '', id: null, typeId: null, value: '' },
             skipBlur: false,
+            brandEditLock: false,
             modal: { kind: '', value: '', brandId: '', deviceA: '', deviceB: '', groupId: '', anchorLabel: '', labels: [], draft: '' },
             selectOpen: '',
             toast: { show: false, ok: true, message: '' },
@@ -124,6 +125,22 @@
                 });
                 this.$watch('brandFilter', () => {
                     this.$nextTick(() => this.syncBrandSwitch());
+                });
+                this.$watch('edit.kind', (kind) => {
+                    if (kind !== 'brand') return;
+                    const focus = (attempt = 0) => {
+                        if (this.edit.kind !== 'brand') return;
+                        const input = [...this.$el.querySelectorAll('.kamus-brand-edit')]
+                            .find((node) => node.getClientRects().length > 0);
+                        if (!input) {
+                            if (attempt < 40) setTimeout(() => focus(attempt + 1), 40);
+                            return;
+                        }
+                        input.focus();
+                        input.select?.();
+                        if (document.activeElement !== input && attempt < 40) setTimeout(() => focus(attempt + 1), 40);
+                    };
+                    this.$nextTick(() => focus());
                 });
                 document.addEventListener('click', (event) => {
                     if (!event.target.closest('.kamus-search-wrap')) this.searchOpen = false;
@@ -358,7 +375,8 @@
             syncBrandSwitch(opts = {}) {
                 const track = this.$refs.brandSwitch;
                 const key = this.brandFilter === '' || this.brandFilter === null ? '' : String(this.brandFilter);
-                const btn = track?.querySelector(`[data-kamus-brand="${key}"]`);
+                const btn = [...(track?.querySelectorAll(`[data-kamus-brand="${key}"]`) || [])]
+                    .find((node) => node.getClientRects().length > 0);
                 const pill = track?.querySelector('.kamus-chip-pill');
                 if (!track || !btn || !pill) return;
 
@@ -677,6 +695,40 @@
                 return this.edit.kind === 'name' && Number(this.edit.id) === Number(deviceId);
             },
 
+            beginBrandEdit(brand) {
+                this.selectBrand(brand.id);
+                this.edit = {
+                    kind: 'brand',
+                    id: brand.id,
+                    typeId: null,
+                    value: brand.brand,
+                };
+                this.brandEditLock = true;
+                const focusBrand = (attempt = 0) => {
+                    if (this.edit.kind !== 'brand') return;
+                    const input = [...this.$el.querySelectorAll('.kamus-brand-edit')]
+                        .find((node) => node.getClientRects().length > 0);
+                    if (!input || document.activeElement !== input) {
+                        if (input) {
+                            input.focus();
+                            input.select?.();
+                        }
+                        if (attempt < 16) setTimeout(() => focusBrand(attempt + 1), 30);
+                        return;
+                    }
+                    if (input.selectionStart !== 0 || input.selectionEnd !== input.value.length) input.select?.();
+                };
+                this.$nextTick(() => {
+                    focusBrand();
+                    this.syncBrandSwitch({ instant: true });
+                });
+                setTimeout(() => { this.brandEditLock = false; }, 500);
+            },
+
+            isBrandEdit(brandId) {
+                return this.edit.kind === 'brand' && Number(this.edit.id) === Number(brandId);
+            },
+
             modelFromEditedName(device, value) {
                 const brand = String(device?.brand || '').trim();
                 let model = String(value || '').trim();
@@ -721,6 +773,10 @@
                 if (this.skipBlur || this.saving) return;
                 if (this.edit.kind === 'name') {
                     await this.saveNameEdit();
+                    return;
+                }
+                if (this.edit.kind === 'brand') {
+                    await this.saveBrandEdit();
                     return;
                 }
                 if (this.edit.kind !== 'price') return;
@@ -773,6 +829,39 @@
                     });
                     this.showToast('Nama diperbarui');
                     this.cancelEdit();
+                } catch (error) {
+                    this.error = error.message;
+                    this.showToast(error.message, false);
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            async saveBrandEdit() {
+                const brand = this.brands.find((row) => Number(row.id) === Number(this.edit.id));
+                const typed = String(this.edit.value || '').trim();
+                if (!brand) {
+                    this.cancelEdit();
+                    return;
+                }
+                if (typed === brand.brand) {
+                    this.cancelEdit();
+                    return;
+                }
+                if (!typed) {
+                    this.showToast('Nama brand wajib diisi.', false);
+                    return;
+                }
+                this.saving = true;
+                this.error = '';
+                try {
+                    await this.request(kamusBase + '/brands/' + brand.id, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ brand: typed }),
+                    });
+                    this.showToast('Brand diperbarui');
+                    this.cancelEdit();
+                    this.$nextTick(() => this.syncBrandSwitch({ instant: true }));
                 } catch (error) {
                     this.error = error.message;
                     this.showToast(error.message, false);

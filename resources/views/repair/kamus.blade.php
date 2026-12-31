@@ -403,6 +403,36 @@
         border: 1px solid var(--border-hairline, rgba(0, 0, 0, 0.08));
         font-size: 13px;
         font-weight: 650;
+        cursor: pointer;
+    }
+
+    .kamus-page input.kamus-brand-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .kamus-page input.kamus-brand-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus {
+        min-width: 42px;
+        height: 22px;
+        margin: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        border-bottom: 1px solid currentColor !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        color: inherit !important;
+        box-shadow: none !important;
+        outline: none !important;
+        caret-color: currentColor !important;
+        cursor: text !important;
+        font: inherit;
+        line-height: 22px;
+        --tw-ring-shadow: 0 0 #0000 !important;
+        --tw-ring-offset-shadow: 0 0 #0000 !important;
+    }
+
+    .kamus-chip.is-on input.kamus-brand-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .kamus-chip.is-on input.kamus-brand-edit:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus {
+        color: #fff !important;
+        caret-color: #fff !important;
+        border-bottom-color: rgba(255, 255, 255, 0.85) !important;
     }
 
     .kamus-chip {
@@ -1083,7 +1113,7 @@
                         <h2 class="kamus-title">Kamus Service</h2>
                         <span class="kamus-count-badge kamus-mono" x-text="devices.length + ' Tipe HP'"></span>
                     </div>
-                    <p class="kamus-hint">Cari cepat dengan tombol / · Klik dua kali nama atau kotak harga untuk mengubah (Enter simpan, Esc batal)</p>
+                    <p class="kamus-hint">Cari cepat dengan tombol / · Klik dua kali nama, brand, atau kotak harga untuk mengubah (Enter simpan, Esc batal)</p>
                 </div>
             </div>
             <div class="kamus-hero-actions">
@@ -1143,8 +1173,22 @@
                 Semua <span class="kamus-mono" x-text="'(' + devices.length + ')'"></span>
             </button>
             <template x-for="brand in brands" :key="brand.id">
+                <div class="kamus-chip" :data-kamus-brand="brand.id" :class="{ 'is-on': Number(brandFilter) === Number(brand.id) }"
+                    x-show="isBrandEdit(brand.id)">
+                    <input class="kamus-brand-edit" type="text" maxlength="80" x-model="edit.value" data-kamus-edit
+                        autocomplete="off" spellcheck="false"
+                        :style="'width:' + Math.max(4, String(edit.value || '').length + 1) + 'ch'"
+                        @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
+                        @blur="brandEditLock || saveEdit()" @click.stop>
+                    <span class="kamus-mono" x-text="'(' + brandDeviceCount(brand.id) + ')'"></span>
+                </div>
+            </template>
+            <template x-for="brand in brands" :key="'brand-btn-' + brand.id">
                 <button type="button" class="kamus-chip" :data-kamus-brand="brand.id" :class="{ 'is-on': Number(brandFilter) === Number(brand.id) }"
-                    @click="selectBrand(brand.id)">
+                    x-show="!isBrandEdit(brand.id)"
+                    title="Klik dua kali untuk ubah nama brand"
+                    @click="selectBrand(brand.id)"
+                    @dblclick.prevent="beginBrandEdit(brand)">
                     <span x-text="brand.brand"></span>
                     <span class="kamus-mono" x-text="'(' + brandDeviceCount(brand.id) + ')'"></span>
                 </button>

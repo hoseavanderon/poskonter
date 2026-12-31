@@ -645,6 +645,8 @@
             .pos-dig-body {
                 width: 100%;
                 overflow-x: hidden;
+                padding: 4px 6px 8px;
+                box-sizing: border-box;
             }
 
             .pos-digital .grid {
@@ -2301,6 +2303,11 @@
             box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.34) !important;
         }
 
+        .pos-dig-body {
+            padding: 4px 6px 8px;
+            box-sizing: border-box;
+        }
+
         .pos-digital {
             gap: 10px;
             padding: 4px 10px 12px;
@@ -2567,6 +2574,39 @@
             }
         }
 
+        @media (max-width: 1023px) {
+            .pos-wiz-row {
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding-top: 4px;
+                padding-bottom: 2px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+
+            .pos-wiz-item {
+                flex: 0 0 auto;
+                min-width: 4.75rem;
+            }
+
+            .pos-wiz-item:last-child {
+                flex: 0 0 auto;
+            }
+
+            .pos-wiz-step {
+                width: 4.75rem;
+            }
+
+            .pos-wiz-label {
+                max-width: 4.75rem;
+                font-size: 11px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+        }
+
         .pos-dig-back {
             font-size: 13px !important;
             padding: 0 !important;
@@ -2790,6 +2830,8 @@
                 min-height: 0;
                 overflow-x: hidden;
                 overflow-y: auto;
+                padding: 4px 6px 8px;
+                box-sizing: border-box;
                 -webkit-overflow-scrolling: touch;
                 scrollbar-width: none;
                 -ms-overflow-style: none;
