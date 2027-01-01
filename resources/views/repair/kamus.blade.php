@@ -395,6 +395,35 @@
 
     .kamus-filter-row {
         margin: 16px 0;
+        min-width: 0;
+    }
+
+    .kamus-brand-row {
+        flex: 1 1 auto;
+        min-width: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding: 2px 1px;
+    }
+
+    .kamus-brand-row::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    .kamus-brand-row .kamus-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .kamus-quick-actions {
+        flex: 0 0 auto;
     }
 
     .kamus-chip {
@@ -550,6 +579,39 @@
         color: var(--text-muted, #86868b);
         font-size: 12px;
         font-weight: 700;
+    }
+
+    .kamus-copy-btn {
+        width: 32px;
+        height: 32px;
+        flex: 0 0 auto;
+        display: inline-grid;
+        place-items: center;
+        border: 0;
+        border-radius: 10px;
+        background: var(--surface-secondary, #f2f2f7);
+        color: var(--accent, #007aff);
+        cursor: pointer;
+    }
+
+    .kamus-copy-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .kamus-copy-btn.is-copied {
+        color: #059669;
+    }
+
+    .kamus-list-id {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .kamus-list-id-main {
+        min-width: 0;
     }
 
     .kamus-price-grid {
@@ -842,6 +904,7 @@
 
     .kamus-list-id {
         min-width: 0;
+        width: 100%;
     }
 
     .kamus-list-prices {
@@ -1129,6 +1192,14 @@
             align-items: stretch;
         }
 
+        .kamus-brand-row {
+            width: 100%;
+        }
+
+        .kamus-quick-actions {
+            justify-content: flex-end;
+        }
+
         .kamus-hero-actions,
         .kamus-switch {
             width: 100%;
@@ -1172,6 +1243,7 @@
     html.dark .kamus-peer-chip,
     html.dark .kamus-group-chip,
     html.dark .kamus-icon-btn,
+    html.dark .kamus-copy-btn,
     html.dark .kamus-switch,
     html.dark .kamus-chip,
     html.dark .kamus-dash,
@@ -1188,6 +1260,14 @@
     html.dark .kamus-select-menu {
         background: #1c1c1e;
         border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    html.dark .kamus-copy-btn {
+        color: var(--accent, #0a84ff);
+    }
+
+    html.dark .kamus-copy-btn.is-copied {
+        color: #34d399;
     }
 
     html.dark .kamus-chip.is-on,
@@ -1288,7 +1368,7 @@
     </section>
 
     <div class="kamus-filter-row">
-        <div class="kamus-chip-row" x-ref="brandSwitch">
+        <div class="kamus-chip-row kamus-brand-row" x-ref="brandSwitch">
             <div class="kamus-chip-pill" aria-hidden="true"></div>
             <button type="button" class="kamus-chip" data-kamus-brand=""
                 :class="{ 'is-on': brandFilter === '' }" @click="selectBrand('')">
@@ -1325,7 +1405,7 @@
     <p class="kamus-hint" x-show="loading">Memuat kamus service...</p>
 
     <div x-show="!loading && viewMode === 'grid' && filteredDevices.length" class="kamus-grid">
-        <template x-for="(device, index) in filteredDevices" :key="'grid-' + device.id">
+        <template x-for="device in filteredDevices" :key="'grid-' + device.id">
             <article class="kamus-device-card">
                 <div class="kamus-card-head">
                     <div>
@@ -1341,7 +1421,20 @@
                                 @dblclick.prevent="beginNameEdit(device)"></h3>
                         </template>
                     </div>
-                    <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
+                    <button type="button" class="kamus-copy-btn" :class="{ 'is-copied': copiedDeviceId === device.id }"
+                        :title="copiedDeviceId === device.id ? 'Disalin' : 'Salin persamaan LCD'"
+                        :aria-label="'Salin persamaan LCD ' + deviceLabel(device)"
+                        @click.stop="copyLcdInfo(device)">
+                        <svg x-show="copiedDeviceId !== device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8" />
+                            <path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                        <svg x-show="copiedDeviceId === device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12.5 9.5 17 19 7.5" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
                 </div>
                 <div class="kamus-price-grid" :class="'is-' + priceDensity()">
                     <template x-for="type in types" :key="'gprice-' + device.id + '-' + type.id">
@@ -1392,18 +1485,34 @@
             <article class="kamus-list-card">
                 <div class="kamus-list-top">
                     <div class="kamus-list-id">
-                        <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
-                        <template x-if="isNameEdit(device.id)">
-                            <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value"
-                                data-kamus-edit autocomplete="off" spellcheck="false"
-                                @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
-                                @blur="saveEdit()" @click.stop>
-                        </template>
-                        <template x-if="!isNameEdit(device.id)">
-                            <div class="kamus-list-name" x-text="deviceLabel(device)"
-                                title="Klik dua kali untuk ubah nama" @dblclick.prevent="beginNameEdit(device)"></div>
-                        </template>
-                        <span class="kamus-brand-pill" x-text="device.brand"></span>
+                        <div class="kamus-list-id-main">
+                            <span class="kamus-index kamus-mono" x-text="padIndex(index)"></span>
+                            <template x-if="isNameEdit(device.id)">
+                                <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value"
+                                    data-kamus-edit autocomplete="off" spellcheck="false"
+                                    @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()"
+                                    @blur="saveEdit()" @click.stop>
+                            </template>
+                            <template x-if="!isNameEdit(device.id)">
+                                <div class="kamus-list-name" x-text="deviceLabel(device)"
+                                    title="Klik dua kali untuk ubah nama" @dblclick.prevent="beginNameEdit(device)"></div>
+                            </template>
+                            <span class="kamus-brand-pill" x-text="device.brand"></span>
+                        </div>
+                        <button type="button" class="kamus-copy-btn" :class="{ 'is-copied': copiedDeviceId === device.id }"
+                            :title="copiedDeviceId === device.id ? 'Disalin' : 'Salin persamaan LCD'"
+                            :aria-label="'Salin persamaan LCD ' + deviceLabel(device)"
+                            @click.stop="copyLcdInfo(device)">
+                            <svg x-show="copiedDeviceId !== device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8" />
+                                <path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" />
+                            </svg>
+                            <svg x-show="copiedDeviceId === device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M5 12.5 9.5 17 19 7.5" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
                     </div>
                     <div class="kamus-list-prices" :class="'is-' + priceDensity()">
                         <template x-for="type in types" :key="'lprice-' + device.id + '-' + type.id">
@@ -1456,6 +1565,20 @@
                         <span class="kamus-brand-pill" x-text="device.brand || 'LCD'"></span>
                         <div class="kamus-index kamus-mono" x-text="lcdGroupCode(device)"></div>
                     </div>
+                    <button type="button" class="kamus-copy-btn" :class="{ 'is-copied': copiedDeviceId === device.id }"
+                        :title="copiedDeviceId === device.id ? 'Disalin' : 'Salin persamaan LCD'"
+                        :aria-label="'Salin persamaan LCD ' + deviceLabel(device)"
+                        @click.stop="copyLcdInfo(device)">
+                        <svg x-show="copiedDeviceId !== device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8" />
+                            <path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" />
+                        </svg>
+                        <svg x-show="copiedDeviceId === device.id" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 12.5 9.5 17 19 7.5" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
                 </div>
                 <template x-if="isNameEdit(device.id)">
                     <input class="kamus-name-edit" type="text" maxlength="80" x-model="edit.value"

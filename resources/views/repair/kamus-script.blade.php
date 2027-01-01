@@ -23,6 +23,8 @@
             selectOpen: '',
             toast: { show: false, ok: true, message: '' },
             toastTimer: null,
+            copiedDeviceId: null,
+            copyTimer: null,
             statusNote: '',
             statusTimer: null,
 
@@ -124,7 +126,7 @@
                     this.$nextTick(() => this.syncViewSwitch());
                 });
                 this.$watch('brandFilter', () => {
-                    this.$nextTick(() => this.syncBrandSwitch());
+                    this.$nextTick(() => this.syncBrandSwitch({ scroll: true }));
                 });
                 this.$watch('edit.kind', (kind) => {
                     if (kind !== 'brand') return;
@@ -310,6 +312,58 @@
                 return (device?.lcd_labels || []).filter((row) => String(row.label || '').trim() !== '');
             },
 
+            lcdShareText(device) {
+                const name = this.deviceLabel(device) || 'Tipe HP';
+                const peers = this.deviceLcdPeers(device)
+                    .map((peer) => String(peer.label || '').trim())
+                    .filter(Boolean);
+                const lines = ['*Persamaan LCD*', '*' + name + '*', ''];
+                if (!peers.length) {
+                    lines.push('Belum ada persamaan LCD.');
+                } else {
+                    peers.forEach((label) => lines.push('• ' + label));
+                }
+                return lines.join('\n');
+            },
+
+            copyText(text) {
+                const fallback = () => {
+                    const area = document.createElement('textarea');
+                    area.value = text;
+                    area.setAttribute('readonly', '');
+                    area.style.position = 'fixed';
+                    area.style.left = '-9999px';
+                    document.body.appendChild(area);
+                    area.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(area);
+                    if (!ok) throw new Error('copy failed');
+                };
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(text).catch(() => fallback());
+                }
+
+                fallback();
+                return Promise.resolve();
+            },
+
+            copyLcdInfo(device) {
+                if (!device) return;
+                this.copyText(this.lcdShareText(device))
+                    .then(() => {
+                        this.copiedDeviceId = device.id;
+                        this.showToast('Persamaan LCD disalin');
+                        clearTimeout(this.copyTimer);
+                        this.copyTimer = setTimeout(() => {
+                            if (this.copiedDeviceId === device.id) this.copiedDeviceId = null;
+                        }, 1600);
+                    })
+                    .catch(() => {
+                        this.showToast('Gagal menyalin teks', false);
+                    });
+            },
+
             deviceMatchKeys(device) {
                 return [this.deviceLabel(device), device?.model]
                     .map((value) => String(value || '').trim().toLowerCase())
@@ -366,6 +420,9 @@
                         this._brandSwitchRo.observe(track);
                     }
                     window.addEventListener('resize', () => this.syncBrandSwitch({ instant: true }));
+                    if (track) {
+                        track.addEventListener('wheel', (event) => this.onBrandRowWheel(event), { passive: false });
+                    }
                     if (document.fonts && document.fonts.ready) {
                         document.fonts.ready.then(() => this.syncBrandSwitch({ instant: true }));
                     }
@@ -404,6 +461,30 @@
                 if (instant) {
                     void pill.offsetWidth;
                     requestAnimationFrame(() => track.classList.remove('noanim'));
+                }
+
+                if (opts.scroll) this.scrollActiveBrandIntoView(btn);
+            },
+
+            onBrandRowWheel(event) {
+                const track = this.$refs.brandSwitch;
+                if (!track || track.scrollWidth <= track.clientWidth + 1) return;
+                if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+                track.scrollLeft += event.deltaY;
+                event.preventDefault();
+            },
+
+            scrollActiveBrandIntoView(btn) {
+                const track = this.$refs.brandSwitch;
+                if (!track || !btn) return;
+                const left = btn.offsetLeft;
+                const right = left + btn.offsetWidth;
+                const viewLeft = track.scrollLeft;
+                const viewRight = viewLeft + track.clientWidth;
+                if (left < viewLeft + 8) {
+                    track.scrollTo({ left: Math.max(0, left - 8), behavior: 'smooth' });
+                } else if (right > viewRight - 8) {
+                    track.scrollTo({ left: right - track.clientWidth + 8, behavior: 'smooth' });
                 }
             },
 
